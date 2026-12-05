@@ -12,7 +12,7 @@
     "preview:cloudflare": "opennextjs-cloudflare build && opennextjs-cloudflare preview",
     "deploy:cloudflare": "opennextjs-cloudflare build && bun run deploy:built",
     "deploy:built": "opennextjs-cloudflare deploy -- --keep-vars --upload-source-maps=false",
-    "sourcemaps:upload": "sentry-cli sourcemaps inject .open-next/assets/_next/static && sentry-cli sourcemaps upload .open-next/assets/_next/static && find .open-next/assets -name '*.map' -delete",
+    "sourcemaps:upload": "sentry sourcemaps inject .open-next/assets/_next/static && sentry sourcemaps upload .open-next/assets/_next/static && find .open-next/assets -name '*.map' -delete",
     "upload:preview": "opennextjs-cloudflare build && opennextjs-cloudflare upload --env staging -- --upload-source-maps=false --preview-alias \"$PREVIEW_ALIAS\" --tag \"$PREVIEW_ALIAS\"",
     "cf-typegen": "wrangler types --env-interface CloudflareEnv cloudflare-env.d.ts",
     "start": "next start --port 3000",
