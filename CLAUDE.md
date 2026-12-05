@@ -10,7 +10,7 @@ A Bun + Turborepo monorepo that runs entirely on Cloudflare. See
 
 ```
 apps/web/          Next.js on OpenNext — UI, tRPC handler, auth, MCP + /api routes
-apps/workflows/    Workers entrypoint — 007 workflows, example Workflows, queues, crons
+apps/workflows/    Workers entrypoint — 007 workflows, chat room, queues
 packages/api/      tRPC routers (`protectedProcedure` narrows ctx.user)
 packages/db/       Drizzle schema, D1 client, `freshDb()` test harness, migrations
 packages/email/    React Email templates + render
@@ -51,7 +51,7 @@ packages/007/      git submodule (separate repo) — don't edit from here
 ## Rules
 
 - 💋 KISS — the simplest solution. A `// TODO` is fine when scope is too large;
-  product decisions stay as `TODO`s for the template's user.
+  open product decisions stay as `TODO`s for Steve.
 - **Type-driven:** change types and schemas first, then the logic.
 - **Named args:** `(args: { foo: string })` over positional `(foo: string)`.
 - **Dependencies:** add shared versions to the root `package.json` workspaces

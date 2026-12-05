@@ -81,14 +81,11 @@
       "name": "@app/workflows",
       "version": "0.0.0",
       "dependencies": {
-        "@app/agents": "workspace:*",
         "@app/db": "workspace:*",
         "@app/wf-host": "workspace:*",
         "@app/workflows-client": "workspace:*",
-        "@openrouter/ai-sdk-provider": "catalog:",
         "@sentry/cloudflare": "catalog:",
         "@stevepeak/007": "workspace:*",
-        "ai": "catalog:",
         "zod": "catalog:",
       },
       "devDependencies": {
@@ -181,21 +178,6 @@
       "optionalPeers": [
         "docx",
       ],
-    },
-    "packages/agents": {
-      "name": "@app/agents",
-      "version": "0.0.0",
-      "dependencies": {
-        "ai": "catalog:",
-        "zod": "catalog:",
-      },
-      "devDependencies": {
-        "@app/eslint-config": "workspace:*",
-        "@types/bun": "catalog:",
-        "@types/node": "catalog:",
-        "tsconfig": "workspace:*",
-        "typescript": "catalog:",
-      },
     },
     "packages/api": {
       "name": "@app/api",
@@ -388,8 +370,6 @@
     "@alloc/quick-lru": ["@alloc/quick-lru@5.3.0", "", {}, "sha512-U4+70Pc5ZS9osnCBCE5Jha/ciHM+Yp+CNMNC/7HvYbNRk1Ldd+f7qO65W5qfhu/TCv+/ozljlXXe9Nj8419DMA=="],
 
     "@altano/repository-tools": ["@altano/repository-tools@2.0.3", "", {}, "sha512-cSR/ZYDF6Wp9OeAJMyLYYN1GenAAhV17W+w38ELP+3c5Ltsy9jkkCymi33nz/qnXyef3n6Fbr1h2yt3dvUN5sQ=="],
-
-    "@app/agents": ["@app/agents@workspace:packages/agents"],
 
     "@app/api": ["@app/api@workspace:packages/api"],
 

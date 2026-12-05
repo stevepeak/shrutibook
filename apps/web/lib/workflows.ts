@@ -2,9 +2,7 @@ import type {
   ChatMessage,
   ChatTriggerInput,
   ChatUser,
-  StartRunResult,
   TriggeredRunOpts,
-  WorkflowName,
   WorkflowsRpc,
 } from '@app/workflows-client'
 import type {
@@ -25,7 +23,7 @@ import { cfEnv } from './cf-env'
 export function getWorkflowsClient(): WorkflowsRpc {
   try {
     const binding = cfEnv().WORKFLOWS
-    if (binding && typeof binding.startRun === 'function') {
+    if (binding && typeof binding.startTriggeredRun === 'function') {
       return binding
     }
   } catch {
@@ -62,13 +60,6 @@ class HttpWorkflowsClient implements WorkflowsRpc {
       throw new Error(`workflows worker returned ${res.status} for ${path}`)
     }
     return await res.json<T>()
-  }
-
-  async startRun(
-    workflow: WorkflowName,
-    params: unknown,
-  ): Promise<StartRunResult> {
-    return await this.post('/runs', { workflow, params })
   }
 
   async startTriggeredRun(

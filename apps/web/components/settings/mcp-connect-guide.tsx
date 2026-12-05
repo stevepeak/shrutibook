@@ -40,7 +40,7 @@ type Guide = {
   claudeCode?: boolean
 }
 
-/** The server's name in Claude Code's config, e.g. "Acme Co" → "acme-co". */
+/** The server's name in Claude Code's config, e.g. "ShrutiBook" → "shrutibook". */
 const CLAUDE_CODE_NAME =
   PRODUCT_NAME.toLowerCase()
     .replaceAll(/[^a-z0-9]+/g, '-')

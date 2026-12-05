@@ -1,7 +1,6 @@
 import {
   CalendarDays,
   House,
-  ListChecks,
   type LucideIcon,
   Mail,
   MessagesSquare,
@@ -31,5 +30,4 @@ export const NAV_ITEMS: NavItem[] = [
 export const ADMIN_NAV_ITEMS: NavItem[] = [
   { href: '/emails', label: 'Emails', icon: Mail },
   { href: '/workflows', label: '007 Workflows', icon: Workflow },
-  { href: '/setup', label: 'Setup', icon: ListChecks },
 ]

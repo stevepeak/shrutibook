@@ -1,4 +1,4 @@
-// Shared control styles for the settings sections — the template has no
+// Shared control styles for the settings sections — the app has no
 // component library, so these keep every form on the same look.
 
 export const inputClass =

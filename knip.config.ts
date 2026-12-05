@@ -12,7 +12,7 @@ const config: KnipConfig = {
     'apps/web': {
       entry: [
         'app/**/*.{ts,tsx}',
-        // Typed PostHog flags for server code — template API, no caller yet.
+        // Typed PostHog flags for server code — no caller yet.
         'lib/server-feature-flags.ts',
         'open-next.config.ts',
         'scripts/*.ts',

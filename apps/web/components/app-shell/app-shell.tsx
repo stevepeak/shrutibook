@@ -16,7 +16,6 @@ import { AppLogo } from './app-logo'
 import { BandSwitcher } from './band-switcher'
 import { ImpersonationBanner } from './impersonation-banner'
 import { NAV_ITEMS, type NavItem, SIDEBAR_COLLAPSED_COOKIE } from './nav'
-import type { SetupProgress } from './progress-circle'
 import { RailTooltip } from './rail-tooltip'
 
 function isActive(pathname: string, href: string): boolean {
@@ -60,10 +59,8 @@ interface AppShellProps {
   children: ReactNode
   /** The server-read session user, used until the client session resolves. */
   initialUser: AccountUser | null
-  /** Show the admin links (emails, 007 console, setup) in the account menu. */
+  /** Show the admin links (emails, 007 console) in the account menu. */
   isAdmin: boolean
-  /** Setup checklist progress, shown on the Setup nav item (admins only). */
-  setupProgress: SetupProgress | null
   /** An admin is signed in as `initialUser` — show the way back. */
   isImpersonating: boolean
   /** The desktop sidebar's collapsed state, read from its cookie. */
@@ -74,7 +71,6 @@ export function AppShell({
   children,
   initialUser,
   isAdmin,
-  setupProgress,
   isImpersonating,
   initialCollapsed,
 }: AppShellProps) {
@@ -196,7 +192,6 @@ export function AppShell({
           user={user}
           collapsed={isCollapsed}
           isAdmin={isAdmin}
-          setupProgress={setupProgress}
           onNavigate={() => setMobileOpen(false)}
         />
       </div>

@@ -3,7 +3,7 @@
   "version": "0.0.0",
   "private": true,
   "type": "module",
-  "description": "Cloudflare Workflows / Queues / Durable Objects worker — replaces Trigger.dev",
+  "description": "Cloudflare Workflows / Queues / Durable Objects worker — 007 runs and chat",
   "main": "src/index.ts",
   "exports": {
     ".": "./src/index.ts"
@@ -12,8 +12,6 @@
     "clean": "rm -rf node_modules dist",
     "predev": "test -e .dev.vars || ln -sf ../../.env .dev.vars",
     "dev": "bun --env-file=../../.env wrangler dev --port 8787 --persist-to ../../.wrangler/state",
-    "predev:scheduled": "test -e .dev.vars || ln -sf ../../.env .dev.vars",
-    "dev:scheduled": "wrangler dev --port 8787 --persist-to ../../.wrangler/state --test-scheduled",
     "deploy": "wrangler deploy --var \"WF_SDK_RELEASE:$(git rev-parse HEAD:packages/007)\"",
     "deploy:staging": "wrangler deploy --env staging --keep-vars --var \"WF_SDK_RELEASE:$(git rev-parse HEAD:packages/007)\"",
     "tail": "wrangler tail",
@@ -26,14 +24,11 @@
     "db:migrate:wf:staging": "wrangler d1 migrations apply shrutibook-wf-staging --remote --env staging"
   },
   "dependencies": {
-    "@app/agents": "workspace:*",
     "@app/db": "workspace:*",
     "@app/wf-host": "workspace:*",
     "@app/workflows-client": "workspace:*",
-    "@openrouter/ai-sdk-provider": "catalog:",
     "@sentry/cloudflare": "catalog:",
     "@stevepeak/007": "workspace:*",
-    "ai": "catalog:",
     "zod": "catalog:"
   },
   "devDependencies": {

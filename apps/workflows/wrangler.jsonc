@@ -10,30 +10,8 @@
   // The deployed version's id — Sentry tags events with it as the release.
   "version_metadata": { "binding": "CF_VERSION_METADATA" },
 
-  // Workflows — one binding per WorkflowEntrypoint class.
-  // Add a new entry whenever you add a workflow in src/workflows/.
+  // Workflows — 007 runs authored workflow graphs and eval sweeps.
   "workflows": [
-    {
-      "name": "hello-world",
-      "binding": "HELLO_WORLD",
-      "class_name": "HelloWorld",
-    },
-    {
-      "name": "example-agent",
-      "binding": "EXAMPLE_AGENT",
-      "class_name": "ExampleAgent",
-    },
-    {
-      "name": "drip-email",
-      "binding": "DRIP_EMAIL",
-      "class_name": "DripEmail",
-    },
-    {
-      "name": "nightly-cleanup",
-      "binding": "NIGHTLY_CLEANUP",
-      "class_name": "NightlyCleanup",
-    },
-    // 007 — runs authored workflow graphs and eval sweeps.
     {
       "name": "graph-workflow",
       "binding": "GRAPH_WORKFLOW",
@@ -47,12 +25,10 @@
   ],
 
   // Durable Objects — per-run progress + WebSocket fan-out.
-  //   PROGRESS_ROOM  the example workflows' room (src/durable-objects)
   //   RUN_ROOM       007's room (name fixed by the SDK's binding contract)
   //   CHAT_ROOM      the app chat: presence, typing, live messages
   "durable_objects": {
     "bindings": [
-      { "name": "PROGRESS_ROOM", "class_name": "ProgressRoom" },
       { "name": "RUN_ROOM", "class_name": "RunRoom" },
       { "name": "CHAT_ROOM", "class_name": "ChatRoom" },
     ],
@@ -65,6 +41,10 @@
     {
       "tag": "v2",
       "new_sqlite_classes": ["ChatRoom"],
+    },
+    {
+      "tag": "v3",
+      "deleted_classes": ["ProgressRoom"],
     },
   ],
 
@@ -127,14 +107,11 @@
     ],
   },
 
-  // Cron triggers — fire scheduled events; the handler enqueues to the queue.
-  "triggers": {
-    "crons": ["0 3 * * *"],
-  },
-
   // Vars (non-secret). Secrets via `wrangler secret put`: TOKEN_SIGNING_KEY,
   // OPENROUTER_API_KEY, WF_CONNECTOR_KEY (same value as apps/web).
-  // Browser uses PUBLIC_BASE_URL to subscribe to SSE/WS endpoints directly.
+  // PUBLIC_BASE_URL is the origin browsers open the chat WebSocket on.
+  // TODO: the workers.dev subdomain is still the template's (`template-78f`) —
+  // rename it in the Cloudflare dashboard or route a custom domain here.
   "vars": {
     "PUBLIC_BASE_URL": "https://shrutibook-workflows.template-78f.workers.dev",
   },
@@ -143,33 +120,13 @@
   // Deployed from CI on each PR (last one wins — previews share it). Workflow
   // and queue names are account-wide, hence the `-staging` suffixes.
   // Bindings below are NOT inherited from the top level, so they're repeated.
-  // TODO: create the staging resources (`/setup preview`) and paste the ids.
+  // TODO: create the staging resources and paste the ids.
   "env": {
     "staging": {
       "name": "shrutibook-workflows-staging",
       "workers_dev": true,
       "version_metadata": { "binding": "CF_VERSION_METADATA" },
       "workflows": [
-        {
-          "name": "hello-world-staging",
-          "binding": "HELLO_WORLD",
-          "class_name": "HelloWorld",
-        },
-        {
-          "name": "example-agent-staging",
-          "binding": "EXAMPLE_AGENT",
-          "class_name": "ExampleAgent",
-        },
-        {
-          "name": "drip-email-staging",
-          "binding": "DRIP_EMAIL",
-          "class_name": "DripEmail",
-        },
-        {
-          "name": "nightly-cleanup-staging",
-          "binding": "NIGHTLY_CLEANUP",
-          "class_name": "NightlyCleanup",
-        },
         {
           "name": "graph-workflow-staging",
           "binding": "GRAPH_WORKFLOW",
@@ -183,7 +140,6 @@
       ],
       "durable_objects": {
         "bindings": [
-          { "name": "PROGRESS_ROOM", "class_name": "ProgressRoom" },
           { "name": "RUN_ROOM", "class_name": "RunRoom" },
           { "name": "CHAT_ROOM", "class_name": "ChatRoom" },
         ],
@@ -215,7 +171,7 @@
       "send_email": [
         {
           "name": "EMAIL",
-          "allowed_sender_addresses": ["noreply@example.com"],
+          "allowed_sender_addresses": ["noreply@mail.shrutibook.com"],
         },
       ],
       "queues": {
@@ -235,8 +191,6 @@
           },
         ],
       },
-      // No nightly cron on staging.
-      "triggers": { "crons": [] },
       "vars": {
         // TODO: https://shrutibook-workflows-staging.<subdomain>.workers.dev
         "PUBLIC_BASE_URL": "",

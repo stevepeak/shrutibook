@@ -12,7 +12,6 @@ import { authClient } from '@/lib/auth-client'
 import { PRIVACY_HREF, TERMS_HREF } from '@/lib/legal/links'
 
 import { ADMIN_NAV_ITEMS } from './nav'
-import { ProgressCircle, type SetupProgress } from './progress-circle'
 import { RailTooltip } from './rail-tooltip'
 
 export type AccountUser = {
@@ -100,10 +99,8 @@ interface AccountMenuProps {
   user: AccountUser
   /** Avatar only, for the collapsed sidebar rail. */
   collapsed: boolean
-  /** Show the admin links (emails, 007 console, setup). */
+  /** Show the admin links (emails, 007 console). */
   isAdmin: boolean
-  /** Setup checklist progress, shown on the Setup link (admins only). */
-  setupProgress: SetupProgress | null
   /** Called when a link is followed (closes the mobile drawer). */
   onNavigate: () => void
 }
@@ -113,7 +110,6 @@ export function AccountMenu({
   user,
   collapsed,
   isAdmin,
-  setupProgress,
   onNavigate,
 }: AccountMenuProps) {
   const router = useRouter()
@@ -201,9 +197,6 @@ export function AccountMenu({
                 >
                   <Icon className="h-4 w-4" aria-hidden="true" />
                   {label}
-                  {href === '/setup' && setupProgress ? (
-                    <ProgressCircle {...setupProgress} />
-                  ) : null}
                 </Link>
               ))}
             </>

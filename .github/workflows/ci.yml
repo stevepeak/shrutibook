@@ -140,7 +140,7 @@ jobs:
   # Opt-in: set the repo VARIABLE `DEPLOY=true` once deploys can succeed — repo
   # secrets CLOUDFLARE_API_TOKEN (D1:Edit + Workers Scripts:Edit) and
   # CLOUDFLARE_ACCOUNT_ID set, the D1 databases created, and the database_ids in
-  # the wrangler.jsonc files filled (`/setup`). Until then main runs checks only.
+  # the wrangler.jsonc files filled. Until then main runs checks only.
   #
   # Migrations use `bunx wrangler` rather than cloudflare/wrangler-action: the
   # action runs `npm i`, and npm cannot parse `workspace:*`.
@@ -222,7 +222,7 @@ jobs:
   # ── PR previews ─────────────────────────────────────────────────────────────
   # Opt-in: set the repo VARIABLES `PREVIEW_DEPLOYS=true` and
   # `CF_WORKERS_SUBDOMAIN` (your <subdomain>.workers.dev) once the staging
-  # resources exist (`/setup preview`). Each PR uploads a web version with
+  # resources exist. Each PR uploads a web version with
   # alias `pr-<n>` to the staging Worker — its own URL, staging D1s, never
   # production data. Previews SHARE the staging DBs and workflows Worker, so a
   # PR's migrations and workflows code apply to every preview (last one wins).

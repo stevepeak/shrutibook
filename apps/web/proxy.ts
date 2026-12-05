@@ -15,7 +15,6 @@ const protectedRoutes = [
   '/instruments',
   '/onboarding',
   '/settings',
-  '/setup',
   '/songs',
   '/workflows',
 ]

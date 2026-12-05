@@ -8,7 +8,6 @@ import { SIDEBAR_COLLAPSED_COOKIE } from '@/components/app-shell/nav'
 import { getAuth } from '@/lib/auth'
 import { userHasBand } from '@/lib/band-access'
 import { getDb } from '@/lib/db'
-import { getSetupChecklist } from '@/lib/setup-checklist'
 import { canUseWorkflows } from '@/lib/wf-access'
 
 // The app is laid out to fit a phone's width, so pinching and the zoom-in on
@@ -43,7 +42,6 @@ export default async function AppLayout({ children }: { children: ReactNode }) {
       }
     : null
   const isAdmin = canUseWorkflows(user?.email)
-  const checklist = isAdmin ? getSetupChecklist() : []
   const cookieStore = await cookies()
   const initialCollapsed =
     cookieStore.get(SIDEBAR_COLLAPSED_COOKIE)?.value === 'true'
@@ -52,14 +50,6 @@ export default async function AppLayout({ children }: { children: ReactNode }) {
     <AppShell
       initialUser={user}
       isAdmin={isAdmin}
-      setupProgress={
-        isAdmin
-          ? {
-              done: checklist.filter((item) => item.done).length,
-              total: checklist.length,
-            }
-          : null
-      }
       isImpersonating={Boolean(session?.session.impersonatedBy)}
       initialCollapsed={initialCollapsed}
     >

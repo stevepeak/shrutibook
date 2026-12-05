@@ -7,7 +7,7 @@ for setup, scripts and deployment.
 | -------------------------------- | ---------------------------------------------------------------------- |
 | `app/login`, `app/oauth/consent` | sign-in (email/password, Google, passkey) and the OAuth consent screen |
 | `app/workflows`                  | the 007 workflow console                                               |
-| `app/privacy`, `app/terms`       | legal page templates                                                   |
+| `app/privacy`, `app/terms`       | legal pages (drafts)                                                   |
 | `app/api/auth`                   | better-auth (per request, on D1)                                       |
 | `app/api/trpc`                   | tRPC (`@app/api`)                                                      |
 | `app/api/mcp`                    | the app's MCP server (`whoami`)                                        |

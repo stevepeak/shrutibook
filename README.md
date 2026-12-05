@@ -1,16 +1,16 @@
-# Template Repo
+# ShrutiBook
 
-A type-safe monorepo template that runs entirely on Cloudflare:
-Next.js (OpenNext) + tRPC + Drizzle over D1, better-auth (Google + passkeys),
-the [007](https://github.com/stevepeak/007) AI-workflow SDK, React Email, and
-two MCP servers behind OAuth.
+A songbook for kirtan and song circles — songs with chords and rhythm, events
+and set lists, artists, fans and a band brand kit — running entirely on
+Cloudflare: Next.js (OpenNext) + tRPC + Drizzle over D1, better-auth (Google +
+passkeys), the [007](https://github.com/stevepeak/007) AI-workflow SDK, React
+Email, and two MCP servers behind OAuth.
 
-> **This is a template.** Product, legal and infrastructure decisions are left
-> as `TODO` comments (and visible `[TODO: …]` placeholders in the legal pages).
-> Run `git grep -n TODO -- ':!packages/007'` and work through
-> [Decisions for you](#decisions-for-you) before shipping.
+Open decisions are `TODO` comments (and visible `[TODO: …]` placeholders in the
+legal pages): `git grep -n TODO -- ':!packages/007'` and
+[Open decisions](#open-decisions).
 
-## What's included
+## Stack
 
 | Feature                                                                                                                                                                                                                                     | Where                                                                                                             |
 | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------- |
@@ -21,10 +21,10 @@ two MCP servers behind OAuth.
 | **Auth hardening** — required email verification, forgot/reset password, active-session list with sign-out, D1-backed rate limits, optional **Turnstile** on sign-up/sign-in/reset                                                          | `apps/web/lib/auth.ts`, `app/(site)/*-password`, `settings/security`                                              |
 | **Production basics** — Sentry (browser + both Workers), CSP/HSTS/security headers, `/api/health`, `robots.txt` + sitemap + generated OG image, per-category email opt-outs with one-click unsubscribe, PR preview deploys on a staging env | `apps/web/worker.ts`, `security-headers.js`, `lib/health.ts`, `app/robots.ts`, `settings/notifications`, `ci.yml` |
 | **007** — workflow authoring console at `/workflows`, durable runs in the workflows Worker, its own D1 (`WF_DB`)                                                                                                                            | `packages/007` (submodule), `packages/wf-host`                                                                    |
-| **MCP** — app MCP at `/api/mcp` (`whoami`), 007 MCP at `/api/wf/mcp[/write]`; OAuth 2.1 via better-auth `mcp()` with dynamic client registration and a consent screen                                                                       | `apps/web/lib/app-mcp.ts`, `lib/wf-mcp.ts`                                                                        |
+| **MCP** — ShrutiBook MCP at `/api/mcp` (songs, events, artists, fans, brand kit), 007 MCP at `/api/wf/mcp[/write]`; OAuth 2.1 via better-auth `mcp()` with dynamic client registration and a consent screen                                 | `apps/web/lib/app-mcp.ts`, `lib/wf-mcp.ts`                                                                        |
 | **React Email** — templates + render to `{subject, html, text}`, sent through the Cloudflare `EMAIL` binding (logged in dev)                                                                                                                | `packages/email`, `apps/web/lib/email.ts`                                                                         |
 | **Billing** — Stripe via better-auth's plugin: 3-tier `/pricing` with a popular tag, Checkout, billing portal, webhook-synced subscriptions, Settings → Billing with past invoices and a per-invoice view; Stripe sends receipts            | `apps/web/lib/billing`, `components/billing`                                                                      |
-| **Legal pages** — `/privacy` and `/terms` templates with a "Draft" banner until finalised                                                                                                                                                   | `apps/web/lib/legal`                                                                                              |
+| **Legal pages** — `/privacy` and `/terms` drafts with a "Draft" banner until finalised                                                                                                                                                      | `apps/web/lib/legal`                                                                                              |
 
 ## Quick start
 
@@ -53,13 +53,9 @@ workflows worker and the migrations.
 
 ### Connecting an MCP client
 
-`.mcp.json` registers the **007** MCP for this repo
-(`http://localhost:3000/api/wf/mcp/write`). The first call opens a browser to
-sign in and approve. The app MCP is at `/api/mcp`:
-
-```bash
-claude mcp add --transport http app http://localhost:3000/api/mcp
-```
+`.mcp.json` registers the local **shrutibook** MCP (`/api/mcp`) and the **007**
+MCP (`/api/wf/mcp/write`) on `http://localhost:3000`. The first call opens a
+browser to sign in and approve.
 
 ## Scripts
 
@@ -87,7 +83,7 @@ which Next, typescript-eslint and scripts need); TS 7 is available as
 apps/
   web/          Next.js on OpenNext — UI, tRPC, auth, /api/wf, MCP routes
   workflows/    Workers entrypoint — 007 GraphWorkflow/EvalSweepWorkflow/RunRoom,
-                example Workflows, queues, crons
+                chat room, queues
 packages/
   007/          @stevepeak/007 (git submodule)
   wf-host/      007 host config: model provider, tools, triggers, run identity
@@ -96,7 +92,7 @@ packages/
   email/        React Email templates + render
   config/       zod-validated env
   workflows-client/  RPC contract between the two Workers
-  agents/ posthog/ utils/
+  posthog/ utils/
 config/         shared eslint (react/server presets) + tsconfig
 ```
 
@@ -113,8 +109,7 @@ with source maps.
 `CF_WORKERS_SUBDOMAIN`, each same-repo PR uploads a web version with alias
 `pr-<n>` to the staging Worker (`env.staging` in each wrangler file — its own
 D1s, buckets, Vectorize index and queues) and comments the URL. Previews share the staging data
-and workflows Worker, and are never indexed. `/setup preview` creates the
-staging resources.
+and workflows Worker, and are never indexed.
 
 Worker secrets (`wrangler secret put …` in each app):
 `BETTER_AUTH_SECRET`, `GOOGLE_CLIENT_SECRET`, `TURNSTILE_SECRET_KEY`, `OPENROUTER_API_KEY`,
@@ -138,13 +133,12 @@ host with the session cookie. To serve them:
 The web Worker's entry is `apps/web/worker.ts` — OpenNext's generated handler
 wrapped with Sentry — so `wrangler` needs a `build:cloudflare` first.
 
-## Decisions for you
+## Open decisions
 
-Everything below is a `TODO` in code. Nothing here was decided for you.
+Still `TODO` in code:
 
-- **Cloudflare:** Worker names, D1 database names + ids (×3 wrangler files),
-  R2 bucket and Vectorize index names (`/setup` creates them),
-  custom domain, account id, production `vars`.
+- **Cloudflare:** staging resource ids, custom domain (the workflows Worker
+  still serves from the `template-78f` workers.dev subdomain).
 - **Auth:** open sign-up? email/password on? may Google create accounts?
   account linking, OTP / magic link, reset- and verification-link lifetimes,
   rate-limit budget, which routes require sign-in (`proxy.ts`). Email
@@ -152,19 +146,17 @@ Everything below is a `TODO` in code. Nothing here was decided for you.
   (`requireEmailVerification`). Turnstile is on only when
   `TURNSTILE_SITE_KEY` + `TURNSTILE_SECRET_KEY` are set.
 - **Email:** sending domain/sender (`EMAIL_FROM` + `allowed_sender_addresses`),
-  brand colours, footer, template copy, whether to send the welcome email.
+  brand colours, footer, email copy, whether to send the welcome email.
 - **Legal:** every `[TODO]` in `/privacy` and `/terms` — have counsel review.
 - **Billing:** plans, prices and limits (`lib/billing/plans.ts`, then
   `bun run --cwd apps/web stripe:sync`); free tier or none (`planLimits`);
   annual pricing, trials, Stripe Tax (`getCheckoutSessionParams`); which
-  Stripe customer emails to turn on. `/setup billing` walks through it.
+  Stripe customer emails to turn on.
 - **007:** who may use `/workflows` (`lib/wf-access.ts`; currently a
   `WF_ADMIN_EMAILS` allowlist, open to any signed-in user only in dev),
-  models/provider, tools, triggers, run-scope identity, telemetry; whether to
-  keep the hand-written example Workflows now that 007 exists.
-- **MCP:** app scope name + consent copy, server instructions, the app's tools.
-- **Brand:** product name and description (`apps/web/lib/brand.ts`,
-  `packages/email/src/brand.ts`), the social image (`app/opengraph-image.tsx`).
+  models/provider, tools, triggers, run-scope identity, telemetry.
+- **Brand:** X handle (`apps/web/lib/brand.ts`), the social image
+  (`app/opengraph-image.tsx`).
 - **Observability:** Sentry trace sample rates (10%), Session Replay on errors
   (privacy policy!), whether PostHog is required, an uptime monitor on
   `/api/health`.

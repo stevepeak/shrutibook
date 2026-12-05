@@ -105,7 +105,7 @@
   // Each PR uploads a version with alias `pr-<n>`, served at
   // https://pr-<n>-shrutibook-web-staging.<subdomain>.workers.dev.
   // Bindings below are NOT inherited from the top level, so they're repeated.
-  // TODO: create the staging resources (`/setup preview`) and paste the ids.
+  // TODO: create the staging resources and paste the ids.
   "env": {
     "staging": {
       "name": "shrutibook-web-staging",
@@ -147,7 +147,7 @@
       "send_email": [
         {
           "name": "EMAIL",
-          "allowed_sender_addresses": ["noreply@example.com"],
+          "allowed_sender_addresses": ["noreply@mail.shrutibook.com"],
         },
       ],
       // APP_URL is per-PR, so it's baked in at build time by CI instead.

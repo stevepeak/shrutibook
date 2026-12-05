@@ -35,7 +35,7 @@ export default async function BillingSettingsPage({
         <EmptyState
           icon={CreditCard}
           title="Billing isn't set up"
-          description="Set STRIPE_SECRET_KEY and STRIPE_WEBHOOK_SECRET to turn on plans and invoices — see /setup."
+          description="Set STRIPE_SECRET_KEY and STRIPE_WEBHOOK_SECRET to turn on plans and invoices."
         />
       </SectionCard>
     )

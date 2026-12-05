@@ -3,7 +3,6 @@
 // you add a binding, var or secret.
 
 import { type ChatRoom } from './src/durable-objects/chat-room'
-import { type ProgressRoom } from './src/durable-objects/progress-room'
 import type { RunRoom } from '@stevepeak/007/cloudflare/runtime'
 
 // `WorkerEntrypoint<Env>` / `WorkflowEntrypoint<Env>` from `cloudflare:workers`
@@ -12,15 +11,6 @@ import type { RunRoom } from '@stevepeak/007/cloudflare/runtime'
 declare global {
   namespace Cloudflare {
     interface Env {
-      // Example workflows
-      HELLO_WORLD: Workflow
-      EXAMPLE_AGENT: Workflow
-      DRIP_EMAIL: Workflow
-      NIGHTLY_CLEANUP: Workflow
-
-      // Example per-run progress DO — typed namespace so RPC methods are checked.
-      PROGRESS_ROOM: DurableObjectNamespace<ProgressRoom>
-
       // App chat — presence, typing and live fan-out per room.
       CHAT_ROOM: DurableObjectNamespace<ChatRoom>
 

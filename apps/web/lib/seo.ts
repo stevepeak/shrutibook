@@ -18,7 +18,6 @@ export const PRIVATE_PATHS = [
   '/api/',
   '/emails',
   '/settings',
-  '/setup',
   '/workflows',
   '/oauth/',
   '/reset-password',

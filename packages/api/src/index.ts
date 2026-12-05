@@ -1,6 +1,3 @@
-import { workflowInputs } from '@app/workflows-client'
-import { z } from 'zod'
-
 import { artistsRouter } from './artists'
 import { brandRouter } from './brand'
 import { listBands, pickBand } from './band'
@@ -16,12 +13,7 @@ import { siteRouter } from './site'
 import { songMediaRouter } from './song-media'
 import { songsRouter } from './songs'
 import { tagsRouter } from './tags'
-import {
-  createCallerFactory,
-  protectedProcedure,
-  publicProcedure,
-  router,
-} from './trpc'
+import { createCallerFactory, protectedProcedure, router } from './trpc'
 
 export type { Context, SessionUser } from './context'
 export {
@@ -65,35 +57,8 @@ const meRouter = router({
   }),
 })
 
-const helloRouter = router({
-  world: publicProcedure
-    .input(z.object({ name: z.string().optional() }))
-    .query(({ input }) => {
-      return {
-        message: `Hello ${input.name ?? 'World'}!`,
-      }
-    }),
-})
-
-// Routes a tRPC mutation onto a workflow. Keeps the public surface stable so
-// the client (`useWorkflowRun`) just sees `{ runId, accessToken }`.
-const workflowsRouter = router({
-  helloWorld: publicProcedure
-    .input(workflowInputs['hello-world'])
-    .mutation(async ({ ctx, input }) => {
-      return await ctx.workflows.startRun('hello-world', input)
-    }),
-  exampleAgent: publicProcedure
-    .input(workflowInputs['example-agent'])
-    .mutation(async ({ ctx, input }) => {
-      return await ctx.workflows.startRun('example-agent', input)
-    }),
-})
-
 export const appRouter = router({
   me: meRouter,
-  hello: helloRouter,
-  workflows: workflowsRouter,
   notifications: notificationsRouter,
   chat: chatRouter,
   songs: songsRouter,

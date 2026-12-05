@@ -164,7 +164,7 @@ function afterAuthHook(db: DB) {
 }
 
 /**
- * The admin panel uses the same allowlist as /setup and the 007 console
+ * The admin panel uses the same allowlist as the 007 console
  * (`canUseWorkflows`), not a role someone could set by hand. The admin plugin
  * checks `user.role`, so an allowlisted caller's role is promoted here before
  * the endpoint runs (its own session read skips the cookie cache, so it sees

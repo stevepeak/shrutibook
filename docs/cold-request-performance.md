@@ -163,7 +163,7 @@ has `http://localhost:3000`.
 Both already build with webpack (since June 2026), set placement, and use
 `@sentry/cloudflare` + `@sentry/browser` without `withSentryConfig`. Their cold
 requests cost 300–450 ms at the 75th–90th percentile. Nothing in this change
-needs porting to them; the template was the one that had drifted. They have no
+needs porting to them; this repo was the one that had drifted. They have no
 `onRequestError` hook, so the `lib/report-error.ts` bridge would give them
 server-render error reporting they currently lack.
 

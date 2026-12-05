@@ -1,11 +1,7 @@
 /**
- * Tiny HMAC-SHA256 scoped access tokens.
+ * Tiny HMAC-SHA256 scoped access tokens for the chat WebSocket.
  *
- * Format: base64url(JSON({ runId, exp })) "." base64url(HMAC)
- *
- * The web tRPC layer asks the worker to mint a token for a specific runId.
- * The browser then includes it on the SSE/WS endpoint, which the worker
- * verifies before opening the WebSocket to the matching ProgressRoom DO.
+ * Format: base64url(JSON(payload)) "." base64url(HMAC)
  *
  * No JWT lib needed — Web Crypto handles everything.
  */
@@ -15,11 +11,6 @@ import { z } from 'zod'
 
 const ENCODER = new TextEncoder()
 const TOKEN_TTL_SECONDS = 60 * 15
-
-interface TokenPayload {
-  runId: string
-  exp: number
-}
 
 function base64UrlEncode(bytes: ArrayBuffer | Uint8Array): string {
   const view = bytes instanceof Uint8Array ? bytes : new Uint8Array(bytes)
@@ -52,57 +43,8 @@ async function importKey(secret: string): Promise<CryptoKey> {
   )
 }
 
-export async function signRunToken(
-  runId: string,
-  secret: string,
-): Promise<string> {
-  const payload: TokenPayload = {
-    runId,
-    exp: Math.floor(Date.now() / 1000) + TOKEN_TTL_SECONDS,
-  }
-  const body = base64UrlEncode(ENCODER.encode(JSON.stringify(payload)))
-  const key = await importKey(secret)
-  const sig = await crypto.subtle.sign('HMAC', key, ENCODER.encode(body))
-  return `${body}.${base64UrlEncode(sig)}`
-}
-
-export async function verifyRunToken(
-  token: string,
-  expectedRunId: string,
-  secret: string,
-): Promise<boolean> {
-  const [body, sig] = token.split('.')
-  if (!body || !sig) return false
-
-  const sigBytes = base64UrlDecode(sig)
-  const sigBuffer = sigBytes.buffer.slice(
-    sigBytes.byteOffset,
-    sigBytes.byteOffset + sigBytes.byteLength,
-  ) as ArrayBuffer
-
-  const key = await importKey(secret)
-  const ok = await crypto.subtle.verify(
-    'HMAC',
-    key,
-    sigBuffer,
-    ENCODER.encode(body),
-  )
-  if (!ok) return false
-
-  try {
-    const payload = JSON.parse(
-      new TextDecoder().decode(base64UrlDecode(body)),
-    ) as TokenPayload
-    if (payload.runId !== expectedRunId) return false
-    if (payload.exp < Math.floor(Date.now() / 1000)) return false
-    return true
-  } catch {
-    return false
-  }
-}
-
 // ── Chat room tokens ─────────────────────────────────────────────────────────
-// Same format, scoped to a room + the user it admits. The web app's tRPC
+// Scoped to a room + the user it admits. The web app's tRPC
 // `chat.connect` mints one (via RPC) after its own session check; the Worker
 // verifies it on the WebSocket upgrade and hands the user to the ChatRoom DO.
 
