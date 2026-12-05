@@ -2,7 +2,7 @@
 
 import { Check, ShieldCheck, X } from 'lucide-react'
 import { useSearchParams } from 'next/navigation'
-import { useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 
 import { PRODUCT_NAME } from '@/lib/brand'
 
@@ -56,6 +56,17 @@ const SCOPE_COPY: Record<string, { title: string; detail: string }> = {
   },
 }
 
+/**
+ * True when this app is served from the developer's own machine. Local dev has
+ * one user, so the consent click is pure friction for the 007 and app MCPs
+ * that `.mcp.json` points at `localhost:3000` — approve those automatically.
+ * Deployed hosts always ask.
+ */
+function isLocalhost() {
+  const host = window.location.hostname
+  return host === 'localhost' || host === '127.0.0.1' || host === '[::1]'
+}
+
 /** A scope nobody wrote copy for — shown rather than hidden. */
 function describeScope(scope: string) {
   return (
@@ -73,6 +84,15 @@ export function OAuthConsent() {
 
   const [pending, setPending] = useState<'accept' | 'deny' | null>(null)
   const [error, setError] = useState<string | null>(null)
+
+  // Auto-approve once on localhost; the ref stops StrictMode's double effect
+  // from posting the consent twice.
+  const autoApprovedRef = useRef(false)
+  useEffect(() => {
+    if (!clientId || autoApprovedRef.current || !isLocalhost()) return
+    autoApprovedRef.current = true
+    void decide(true)
+  }, [clientId])
 
   async function decide(accept: boolean) {
     setPending(accept ? 'accept' : 'deny')
