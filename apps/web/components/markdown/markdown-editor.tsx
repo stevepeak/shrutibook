@@ -112,7 +112,9 @@ export function MarkdownEditor({
     <>
       <EditorContent
         editor={editor}
-        className={`prose prose-sm max-w-none [print-color-adjust:exact] ${readOnly ? '' : EDITABLE_CLASS[variant]} ${className}`}
+        // Tiptap wraps each list item in a <p>; drop its prose margins so
+        // bullets sit as tight as a plain Markdown list.
+        className={`prose prose-sm max-w-none [print-color-adjust:exact] [&_li]:my-0.5 [&_li>p]:my-0 ${readOnly ? '' : EDITABLE_CLASS[variant]} ${className}`}
       />
       {editor && !readOnly ? <FormatMenu editor={editor} /> : null}
     </>
