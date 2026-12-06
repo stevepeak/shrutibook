@@ -1,16 +1,10 @@
 'use client'
 
-import {
-  ArrowDown,
-  ArrowLeft,
-  ArrowUp,
-  ImagePlus,
-  Music,
-  X,
-} from 'lucide-react'
+import { ArrowLeft, GripVertical, ImagePlus, Music } from 'lucide-react'
 import Link from 'next/link'
 import { type ReactElement, useLayoutEffect, useRef, useState } from 'react'
 
+import { HoldToDeleteButton } from '@/components/hold-to-delete-button'
 import { PublicEventPreview } from '@/components/public-event/public-event-preview'
 import { EmptyState } from '@/components/states'
 import { trpc } from '@/lib/trpc'
@@ -28,6 +22,7 @@ import { EventTodos } from './event-todos'
 import { EventTodosRing } from './event-todos-ring'
 import { ItemPicker } from './item-picker'
 import { SlidingToggle } from './sliding-toggle'
+import { reorder, useDragReorder } from './use-drag-reorder'
 import { type EventDoc, useEventAutosave } from './use-event-autosave'
 import { useImageUpload } from './use-image-upload'
 import { useSaveBeforeLeave } from './use-save-before-leave'
@@ -154,19 +149,17 @@ export function EventEditor({
     return songsById.get(songId)?.title ?? 'Unknown song'
   }
 
-  const move = (index: number, by: -1 | 1) => {
-    setSongs(
-      (songs) => {
-        const next = [...songs]
-        const [moved] = next.splice(index, 1)
-        next.splice(index + by, 0, moved)
-        return next
-      },
-      {
-        label: `Moved ${titleOf(doc.songs[index].songId)} ${by < 0 ? 'up' : 'down'}`,
-      },
-    )
+  const move = ({ from, to }: { from: number; to: number }) => {
+    if (to < 0 || to >= doc.songs.length || to === from) return
+    setSongs((songs) => reorder({ items: songs, from, to }), {
+      label: `Moved ${titleOf(doc.songs[from].songId)} ${to < from ? 'up' : 'down'}`,
+    })
   }
+  const drag = useDragReorder({
+    items: doc.songs,
+    idOf: (song) => song.songId,
+    onMove: move,
+  })
 
   return (
     <div className="flex flex-col gap-6">
@@ -415,11 +408,35 @@ export function EventEditor({
           />
         ) : (
           <ol className="divide-y divide-border rounded-lg border border-border bg-card">
-            {doc.songs.map(({ songId, note }, index) => {
+            {drag.items.map(({ songId, note }, index) => {
               const song = songsById.get(songId)
               const title = titleOf(songId)
+              const isDragging = drag.draggingId === songId
               return (
-                <li key={songId} className="flex items-start gap-3 px-4 py-2.5">
+                <li
+                  key={songId}
+                  ref={drag.rowRef(songId)}
+                  className={`flex items-start gap-2 py-2.5 pr-4 pl-1.5 ${isDragging ? 'relative z-10 bg-muted shadow-md' : ''}`}
+                >
+                  <button
+                    type="button"
+                    onPointerDown={drag.onHandlePointerDown({
+                      id: songId,
+                      index,
+                    })}
+                    onKeyDown={(e) => {
+                      // Keyboard fallback: arrows move the song.
+                      const by =
+                        e.key === 'ArrowUp' ? -1 : e.key === 'ArrowDown' ? 1 : 0
+                      if (by === 0) return
+                      e.preventDefault()
+                      move({ from: index, to: index + by })
+                    }}
+                    aria-label={`Drag to reorder ${title} (or use the arrow keys)`}
+                    className={`${iconButtonClass} -my-1 touch-none ${isDragging ? 'cursor-grabbing' : 'cursor-grab'}`}
+                  >
+                    <GripVertical className="h-4 w-4" aria-hidden="true" />
+                  </button>
                   <span className="w-5 pt-0.5 text-sm text-muted-foreground tabular-nums">
                     {index + 1}
                   </span>
@@ -455,37 +472,15 @@ export function EventEditor({
                       }}
                     />
                   </div>
-                  <button
-                    type="button"
-                    disabled={index === 0}
-                    onClick={() => move(index, -1)}
-                    aria-label={`Move ${title} up`}
-                    className={iconButtonClass}
-                  >
-                    <ArrowUp className="h-4 w-4" aria-hidden="true" />
-                  </button>
-                  <button
-                    type="button"
-                    disabled={index === doc.songs.length - 1}
-                    onClick={() => move(index, 1)}
-                    aria-label={`Move ${title} down`}
-                    className={iconButtonClass}
-                  >
-                    <ArrowDown className="h-4 w-4" aria-hidden="true" />
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => {
+                  <HoldToDeleteButton
+                    label={`Remove ${title}`}
+                    onDelete={() => {
                       setSongs(
                         (songs) => songs.filter((s) => s.songId !== songId),
                         { label: `Removed ${title}` },
                       )
                     }}
-                    aria-label={`Remove ${title}`}
-                    className={iconButtonClass}
-                  >
-                    <X className="h-4 w-4" aria-hidden="true" />
-                  </button>
+                  />
                 </li>
               )
             })}
