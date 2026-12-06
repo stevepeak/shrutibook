@@ -442,7 +442,7 @@ export function EventEditor({
                   </span>
                   <div className="min-w-0 flex-1">
                     <Link
-                      href={`/songs/${songId}`}
+                      href={`/songs/${songId}?event=${eventId}`}
                       className="font-medium text-foreground hover:underline"
                     >
                       {title}

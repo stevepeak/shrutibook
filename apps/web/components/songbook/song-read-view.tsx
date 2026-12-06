@@ -2,14 +2,12 @@
 
 import { ArrowLeft } from 'lucide-react'
 import Link from 'next/link'
-import { useSearchParams } from 'next/navigation'
 import type { ReactElement } from 'react'
-
-import { trpc } from '@/lib/trpc'
 
 import { PrevNextSongs } from './prev-next-songs'
 import { type SongMode, SongModeButton } from './song-mode-button'
 import { SongReader, type SongReaderSong } from './song-reader'
+import { useSongEvent } from './use-song-event'
 import { useSongNeighbors } from './use-song-neighbors'
 
 type SongReadViewProps = {
@@ -29,39 +27,29 @@ export function SongReadView({
   song,
   onModeChange,
 }: SongReadViewProps): ReactElement {
-  const eventId = useSearchParams().get('event')
-  const event = trpc.events.get.useQuery(
-    { id: eventId ?? '' },
-    { enabled: eventId !== null, retry: false },
-  )
-  const setList = event.data?.songs ?? []
-  const at = setList.findIndex((s) => s.id === songId)
-  const isInEvent = event.data !== undefined && at !== -1
-  const songbook = useSongNeighbors({ songId, isEnabled: !isInEvent })
-  const sibling = (index: number) => {
-    const found = setList[index]
-    return found ? { id: found.id, title: found.title } : null
-  }
+  const fromEvent = useSongEvent({ songId })
+  const { event } = fromEvent
+  const songbook = useSongNeighbors({ songId, isEnabled: event === null })
 
   return (
     <article className="flex flex-col gap-6 pb-16">
       {/* Cancels `main`'s padding so the bar spans the screen. */}
       <nav className="sticky top-0 z-10 -mx-4 -mt-6 flex items-center gap-2 border-b border-border bg-background px-4 py-3 text-sm sm:-mx-6 sm:px-6 md:-mx-8 md:-mt-10 md:px-8 text-muted-foreground">
         <Link
-          href={isInEvent ? `/events/${eventId}` : '/songs'}
+          href={event ? `/events/${event.id}` : '/songs'}
           className="inline-flex min-w-0 items-center gap-1.5 hover:text-foreground"
         >
           <ArrowLeft className="h-4 w-4 shrink-0" aria-hidden="true" />
           <span className="truncate">
-            {isInEvent
-              ? `${event.data.icon ? `${event.data.icon} ` : ''}${event.data.name}`
+            {event
+              ? `${event.icon ? `${event.icon} ` : ''}${event.name}`
               : 'Songs'}
           </span>
         </Link>
         <div className="ml-auto flex shrink-0 items-center gap-3">
-          {isInEvent ? (
+          {event ? (
             <span className="tabular-nums">
-              {at + 1} of {setList.length}
+              {fromEvent.at + 1} of {fromEvent.total}
             </span>
           ) : null}
           <SongModeButton mode="read" onModeChange={onModeChange} />
@@ -71,13 +59,11 @@ export function SongReadView({
       <SongReader key={songId} song={song} />
 
       {/* While an event's set list loads, show neither. */}
-      {event.isLoading ? null : (
+      {fromEvent.isLoading ? null : (
         <PrevNextSongs
-          previous={isInEvent ? sibling(at - 1) : songbook.prev}
-          next={isInEvent ? sibling(at + 1) : songbook.next}
-          href={(id) => {
-            return isInEvent ? `/songs/${id}?event=${eventId}` : `/songs/${id}`
-          }}
+          previous={event ? fromEvent.prev : songbook.prev}
+          next={event ? fromEvent.next : songbook.next}
+          href={fromEvent.songHref}
         />
       )}
     </article>

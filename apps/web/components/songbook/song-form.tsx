@@ -32,6 +32,7 @@ import { TagInput } from './tag-input'
 import { AUTOSAVE_MS } from './use-autosave'
 import { PlaybackContext } from './use-playback'
 import { useSaveBeforeLeave } from './use-save-before-leave'
+import { useSongEvent } from './use-song-event'
 import {
   type ChangeOptions,
   UNDO_HISTORY_ATTR,
@@ -105,6 +106,8 @@ interface SongFormProps {
 
 /** View and edit a song — the song page is this form. It saves itself. */
 export function SongForm({ songId, initial, onModeChange }: SongFormProps) {
+  // Opened from an event: the back link returns to it.
+  const { event } = useSongEvent({ songId })
   const utils = trpc.useUtils()
   // Every edit on the page can be undone with Cmd+Z, as one history.
   const {
@@ -304,11 +307,15 @@ export function SongForm({ songId, initial, onModeChange }: SongFormProps) {
           padding so it spans the column edge to edge. */}
       <div className="sticky top-0 z-10 -mx-4 -mt-6 flex flex-wrap items-center gap-2 border-b border-border bg-background px-4 py-3 sm:-mx-6 sm:px-6 md:-mx-8 md:-mt-10 md:px-8">
         <Link
-          href="/songs"
-          className="inline-flex items-center gap-1.5 rounded-md px-1 py-1.5 text-sm text-muted-foreground hover:text-foreground"
+          href={event ? `/events/${event.id}` : '/songs'}
+          className="inline-flex min-w-0 max-w-[40%] items-center gap-1.5 rounded-md px-1 py-1.5 text-sm text-muted-foreground hover:text-foreground"
         >
-          <ArrowLeft className="h-4 w-4" aria-hidden="true" />
-          Songs
+          <ArrowLeft className="h-4 w-4 shrink-0" aria-hidden="true" />
+          <span className="truncate">
+            {event
+              ? `${event.icon ? `${event.icon} ` : ''}${event.name}`
+              : 'Songs'}
+          </span>
         </Link>
         <span className="text-muted-foreground/50" aria-hidden="true">
           /

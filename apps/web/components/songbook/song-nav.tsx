@@ -5,6 +5,7 @@ import { useRouter } from 'next/navigation'
 import { useEffect } from 'react'
 
 import { isTyping } from './song-form'
+import { useSongEvent } from './use-song-event'
 import { useSongNeighbors } from './use-song-neighbors'
 
 interface SongNavProps {
@@ -13,12 +14,19 @@ interface SongNavProps {
 
 /**
  * Moves between songs: ⌘→ / ⌘← (Ctrl elsewhere) go to the next and previous
- * song, and hovering the pane's right edge shows a "next song" button.
+ * song (of the event's set list when opened from one), and hovering the pane's right edge shows a "next song" button.
  * Leaving the page saves any pending edits (see `SongForm`).
  */
 export function SongNav({ songId }: SongNavProps) {
   const router = useRouter()
-  const { prev, next } = useSongNeighbors({ songId })
+  // Opened from an event, step through its set list instead of the songbook.
+  const fromEvent = useSongEvent({ songId })
+  const songbook = useSongNeighbors({
+    songId,
+    isEnabled: fromEvent.event === null,
+  })
+  const { prev, next } = fromEvent.event ? fromEvent : songbook
+  const { songHref } = fromEvent
 
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent) => {
@@ -34,11 +42,11 @@ export function SongNav({ songId }: SongNavProps) {
             : null
       if (!to) return
       event.preventDefault()
-      router.push(`/songs/${to.id}`)
+      router.push(songHref(to.id))
     }
     document.addEventListener('keydown', onKeyDown)
     return () => document.removeEventListener('keydown', onKeyDown)
-  }, [router, prev, next])
+  }, [router, prev, next, songHref])
 
   if (!next) return null
   return (
@@ -49,7 +57,7 @@ export function SongNav({ songId }: SongNavProps) {
     <div className="group fixed top-1/4 right-4 bottom-1/4 z-20 flex w-4 items-center justify-end">
       <button
         type="button"
-        onClick={() => router.push(`/songs/${next.id}`)}
+        onClick={() => router.push(songHref(next.id))}
         aria-label={`Next song: ${next.title}`}
         title={`Next: ${next.title} (⌘→)`}
         className="pointer-events-none inline-flex h-12 w-12 shrink-0 items-center justify-center rounded-full border border-border bg-background text-muted-foreground opacity-0 shadow-sm transition-opacity group-hover:pointer-events-auto group-hover:opacity-100 hover:bg-muted hover:text-foreground focus-visible:pointer-events-auto focus-visible:opacity-100"
