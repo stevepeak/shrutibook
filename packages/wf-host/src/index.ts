@@ -6,6 +6,7 @@
 
 export { APP_CONNECTOR_ID } from './app-connector'
 export { ensureChatWorkflow } from './chat'
+export { ensureSongImportWorkflow } from './song-import'
 export { wfConfig } from './config'
 export { buildRunDeps, type HostDeps } from './deps'
 export type { HostEnv } from './env'

@@ -4,8 +4,10 @@ import type {
 } from '@stevepeak/007/engine'
 
 import type { ChatMessage, ChatTriggerInput, ChatUser } from './chat'
+import type { SongImportTriggerInput } from './song-import'
 
 export * from './chat'
+export * from './song-import'
 
 /**
  * 007 run options for `startTriggeredRun`. Identity is opaque to the worker:
@@ -47,5 +49,13 @@ export interface WorkflowsRpc {
     roomId: string
     actorId: string
     trigger: ChatTriggerInput
+  }): Promise<{ workflowRunId: string }>
+  /**
+   * Song import: start the 007 `song_import` run that fills the song in,
+   * acting as `actorId` (its app MCP tools edit the song as them).
+   */
+  songImport(input: {
+    actorId: string
+    trigger: SongImportTriggerInput
   }): Promise<{ workflowRunId: string }>
 }

@@ -10,6 +10,7 @@ import { notificationsRouter } from './notifications'
 import { publicEventsRouter } from './public-events'
 import { instrumentsRouter, samplesRouter } from './samples'
 import { siteRouter } from './site'
+import { songImportRouter } from './song-import'
 import { songMediaRouter } from './song-media'
 import { songsRouter } from './songs'
 import { tagsRouter } from './tags'
@@ -63,6 +64,7 @@ export const appRouter = router({
   chat: chatRouter,
   songs: songsRouter,
   songMedia: songMediaRouter,
+  songImport: songImportRouter,
   events: eventsRouter,
   eventTodos: eventTodosRouter,
   publicEvents: publicEventsRouter,

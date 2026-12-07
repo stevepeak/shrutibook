@@ -18,6 +18,7 @@ export type {
   LyricSheet,
   PianoVoicings,
   ShareImage,
+  SongImportStatus,
   SongMediaKind,
   Stroke,
   StrokeDirection,

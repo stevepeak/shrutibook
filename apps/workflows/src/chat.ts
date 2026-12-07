@@ -11,6 +11,7 @@ import { startGraphRun } from '@stevepeak/007/cloudflare'
 import { createWfDb } from '@stevepeak/007/storage'
 
 import { signChatToken } from './auth'
+import { finishSongImport } from './song-import'
 
 function chatRoom(env: Env, roomId: string) {
   return env.CHAT_ROOM.get(env.CHAT_ROOM.idFromName(roomId))
@@ -110,8 +111,9 @@ async function postAssistantMessage(
 
 /**
  * The host config this Worker runs 007 with: the shared `wfConfig` plus the
- * run hooks that turn a finished `chat_message` run into a chat reply. The
- * hooks live here, not in @app/wf-host, because they need this Worker's
+ * run hooks that turn a finished `chat_message` run into a chat reply and
+ * mark a finished `song_import` run's song done. Each hook ignores the other
+ * trigger's runs. The hooks live here, not in @app/wf-host, because they need this Worker's
  * bindings (CHAT_ROOM) — the web app never executes runs.
  */
 export const workerWfConfig: WfSdkConfig<HostDeps> = {
@@ -121,6 +123,7 @@ export const workerWfConfig: WfSdkConfig<HostDeps> = {
       body: typeof output === 'string' ? output : JSON.stringify(output),
       status: 'sent',
     })
+    await finishSongImport(ctx, { isFailed: false })
   },
   onRunFailed: async (ctx, failure) => {
     await postAssistantMessage(ctx, {
@@ -128,5 +131,6 @@ export const workerWfConfig: WfSdkConfig<HostDeps> = {
       status: 'failed',
       runId: failure.workflowRunId,
     })
+    await finishSongImport(ctx, { isFailed: true })
   },
 }

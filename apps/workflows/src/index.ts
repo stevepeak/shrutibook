@@ -7,6 +7,8 @@ import {
   chatTriggerInputSchema,
   type ChatUser,
   chatUserSchema,
+  type SongImportTriggerInput,
+  songImportTriggerInputSchema,
   type TriggeredRunOpts,
   type WorkflowsRpc,
 } from '@app/workflows-client'
@@ -40,6 +42,7 @@ import {
 import { createEvalSweepClient } from './eval-sweep-client'
 import { handleNotificationsBatch } from './queues/notifications'
 import { sentryOptions } from './sentry'
+import { songImport } from './song-import'
 
 // ── 007 ──────────────────────────────────────────────────────────────────────
 // The SDK's durable classes, bound in wrangler.jsonc as GRAPH_WORKFLOW,
@@ -138,6 +141,13 @@ class WorkflowsService extends WorkerEntrypoint<Env> implements WorkflowsRpc {
     return await chatReply(this.env, input)
   }
 
+  async songImport(input: {
+    actorId: string
+    trigger: SongImportTriggerInput
+  }): Promise<{ workflowRunId: string }> {
+    return await songImport(this.env, input)
+  }
+
   /**
    * HTTP surface — the chat WebSocket, plus the bearer-gated `next dev`
    * fallback for when the service binding isn't wired.
@@ -183,6 +193,17 @@ class WorkflowsService extends WorkerEntrypoint<Env> implements WorkflowsRpc {
       if (url.pathname === '/chat/reply') {
         return Response.json(await chatReply(env, chatReplyInput.parse(body)))
       }
+    }
+
+    // POST /song-imports — the song import half of the same fallback.
+    if (request.method === 'POST' && url.pathname === '/song-imports') {
+      const secret = env.WORKFLOWS_SHARED_SECRET
+      const auth = request.headers.get('authorization') ?? ''
+      if (!secret || !safeEqual(auth, `Bearer ${secret}`)) {
+        return new Response('unauthorized', { status: 401 })
+      }
+      const input = songImportInput.parse(await request.json())
+      return Response.json(await songImport(env, input))
     }
 
     // POST /graph-runs | /triggered-runs | /eval-sweeps — the 007 half of the
@@ -244,6 +265,10 @@ const chatConnectInput = z.object({
 const chatPublishInput = z.object({
   roomId: chatRoomIdSchema,
   message: chatMessageSchema,
+})
+const songImportInput = z.object({
+  actorId: z.string(),
+  trigger: songImportTriggerInputSchema,
 })
 const chatReplyInput = z.object({
   roomId: chatRoomIdSchema,

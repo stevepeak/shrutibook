@@ -2,6 +2,7 @@ import type {
   ChatMessage,
   ChatTriggerInput,
   ChatUser,
+  SongImportTriggerInput,
   TriggeredRunOpts,
   WorkflowsRpc,
 } from '@app/workflows-client'
@@ -104,5 +105,12 @@ class HttpWorkflowsClient implements WorkflowsRpc {
     trigger: ChatTriggerInput
   }): Promise<{ workflowRunId: string }> {
     return await this.post('/chat/reply', input)
+  }
+
+  async songImport(input: {
+    actorId: string
+    trigger: SongImportTriggerInput
+  }): Promise<{ workflowRunId: string }> {
+    return await this.post('/song-imports', input)
   }
 }

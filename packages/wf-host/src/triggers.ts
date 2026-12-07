@@ -1,6 +1,8 @@
 import {
   CHAT_TRIGGER_KIND,
   chatTriggerInputSchema,
+  SONG_IMPORT_TRIGGER_KIND,
+  songImportTriggerInputSchema,
 } from '@app/workflows-client'
 import type { TriggerRegistry } from '@stevepeak/007'
 
@@ -15,5 +17,9 @@ export const triggers: TriggerRegistry = {
   [CHAT_TRIGGER_KIND]: {
     description: 'A message was posted in a chat room',
     inputSchema: chatTriggerInputSchema,
+  },
+  [SONG_IMPORT_TRIGGER_KIND]: {
+    description: 'A song was added from a YouTube link and needs filling in',
+    inputSchema: songImportTriggerInputSchema,
   },
 }

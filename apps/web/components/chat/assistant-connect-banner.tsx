@@ -16,14 +16,9 @@ const startSchema = z.object({ authorizationUrl: z.string().url() })
 /** Query params the connector callback appends to the page it returns to. */
 const RETURN_PARAMS = ['connected', 'connector_error'] as const
 
-/**
- * Asks the signed-in user to let the assistant act as them. Until they do, the
- * assistant can chat but can't read or change their songbook. Connecting
- * is an OAuth consent to the app's own MCP; it's listed (and revocable) under
- * Settings → MCP like any other client.
- */
-export function AssistantConnectBanner() {
-  const connection = useQuery({
+/** Whether the signed-in user has let the assistant act as them. */
+export function useAssistantConnection() {
+  return useQuery({
     queryKey: ['assistant-connection'],
     queryFn: async () => {
       const res = await fetch(ENDPOINT)
@@ -31,6 +26,23 @@ export function AssistantConnectBanner() {
     },
     refetchOnWindowFocus: false,
   })
+}
+
+interface AssistantConnectBannerProps {
+  /** Why connecting matters here; defaults to the chat's reason. */
+  message?: string
+}
+
+/**
+ * Asks the signed-in user to let the assistant act as them. Until they do, the
+ * assistant can chat but can't read or change their songbook. Connecting
+ * is an OAuth consent to the app's own MCP; it's listed (and revocable) under
+ * Settings → MCP like any other client.
+ */
+export function AssistantConnectBanner({
+  message = 'Let the assistant read and edit your songs, as you, so you can ask it to change the page you’re on.',
+}: AssistantConnectBannerProps) {
+  const connection = useAssistantConnection()
 
   const connect = useMutation({
     mutationFn: async () => {
@@ -67,10 +79,7 @@ export function AssistantConnectBanner() {
         aria-hidden="true"
       />
       <div className="flex min-w-0 flex-1 flex-col gap-2">
-        <p className="text-xs text-muted-foreground">
-          Let the assistant read and edit your songs, as you, so you can ask it
-          to change the page you’re on.
-        </p>
+        <p className="text-xs text-muted-foreground">{message}</p>
         <button
           type="button"
           onClick={() => connect.mutate()}

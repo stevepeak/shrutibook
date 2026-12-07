@@ -481,6 +481,16 @@ export function getAuth(db: DB = getDb()) {
               allowUnauthenticatedClientRegistration: true,
               clientRegistrationDefaultScopes: [...OAUTH_SCOPES],
               clientRegistrationDefaultResources: [appResource],
+              // The assistant's connector (lib/app-connector.ts) is a web
+              // client, which may not use http://localhost by default — so
+              // `next dev` couldn't connect it. Allow only this app's own
+              // origin, and only in development.
+              allowInsecureRedirectUri: (url) => {
+                return (
+                  process.env.NODE_ENV === 'development' &&
+                  url.origin === new URL(appResource).origin
+                )
+              },
             }),
           ]
         : []),

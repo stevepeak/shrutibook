@@ -8,6 +8,7 @@ import { trpc } from '@/lib/trpc'
 import { useIsPhone } from '@/lib/use-is-phone'
 
 import { SongForm } from './song-form'
+import { SongImportBanner } from './song-import-banner'
 import type { SongMode } from './song-mode-button'
 import { SongNav } from './song-nav'
 import { SongReadView } from './song-read-view'
@@ -20,7 +21,16 @@ interface EditSongProps {
  * or as its editable form. Phones start read-only, so scrolling can't drag a
  * chord; bigger screens start editing. Either can switch. */
 export function EditSong({ songId }: EditSongProps) {
-  const song = trpc.songs.get.useQuery({ id: songId }, { retry: false })
+  const song = trpc.songs.get.useQuery(
+    { id: songId },
+    {
+      retry: false,
+      // A YouTube import fills the song in from a 007 run; watch it land.
+      refetchInterval: (query) => {
+        return query.state.data?.importStatus === 'running' ? 3_000 : false
+      },
+    },
+  )
   // The form keeps its own copy of the song, so after the chat assistant
   // answers (and maybe edited it), remount it on the refetched data.
   const revision = useAssistantRevision()
@@ -32,19 +42,32 @@ export function EditSong({ songId }: EditSongProps) {
 
   if (song.isLoading) return <LoadingState variant="block" />
   if (!song.data) return <EmptyState title="Song not found" />
+  const { importStatus, importRunId, updatedAt } = song.data
+  const banner = importStatus && (
+    <SongImportBanner
+      songId={songId}
+      status={importStatus}
+      runId={importRunId}
+    />
+  )
   if (mode === 'read') {
     return (
-      <SongReadView
-        songId={songId}
-        song={song.data}
-        onModeChange={setChosenMode}
-      />
+      <>
+        {banner}
+        <SongReadView
+          songId={songId}
+          song={song.data}
+          onModeChange={setChosenMode}
+        />
+      </>
     )
   }
   return (
     <>
+      {banner}
       <SongForm
-        key={revision}
+        // While importing, remount on each save the assistant makes.
+        key={importStatus === 'running' ? `import-${updatedAt}` : revision}
         songId={songId}
         initial={song.data}
         onModeChange={setChosenMode}

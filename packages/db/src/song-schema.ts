@@ -14,6 +14,11 @@ import { band } from './auth-schema'
 export const SONG_TYPES = ['kirtan', 'song', 'native', 'mantra'] as const
 export type SongType = (typeof SONG_TYPES)[number]
 
+/** A song being filled in by the 007 "from YouTube" import: `running` while
+ * the agent works, `failed` if it gave up. `null` once done (or never). */
+export const SONG_IMPORT_STATUSES = ['running', 'failed'] as const
+export type SongImportStatus = (typeof SONG_IMPORT_STATUSES)[number]
+
 /**
  * A chord drawn over the lyric character at index `at` (the Chords view
  * places it there), and played at `step`, in 16ths from the start of the line
@@ -118,6 +123,10 @@ export const song = sqliteTable(
       .default(sql`'{}'`),
     /** Markdown: "About this song". */
     meaning: text('meaning'),
+    /** See `SONG_IMPORT_STATUSES`. */
+    importStatus: text('import_status', { enum: SONG_IMPORT_STATUSES }),
+    /** The 007 run behind the latest import — "Inspect in 007". */
+    importRunId: text('import_run_id'),
     createdAt: integer('created_at', { mode: 'timestamp_ms' }).notNull(),
     updatedAt: integer('updated_at', { mode: 'timestamp_ms' }).notNull(),
   },
