@@ -9,7 +9,7 @@ import {
 
 import { sql } from 'drizzle-orm'
 
-import { band } from './auth-schema'
+import { band, user } from './auth-schema'
 
 export const SONG_TYPES = ['kirtan', 'song', 'native', 'mantra'] as const
 export type SongType = (typeof SONG_TYPES)[number]
@@ -254,6 +254,34 @@ export const eventAssetImage = sqliteTable(
     primaryKey({ columns: [t.eventId, t.kind] }),
     index('event_asset_image_url_idx').on(t.url),
   ],
+)
+
+/** Instruments a play can be logged on. */
+export const PLAY_INSTRUMENTS = ['guitar'] as const
+export type PlayInstrument = (typeof PLAY_INSTRUMENTS)[number]
+
+/**
+ * One time a member played a song (practice or otherwise), logged from the
+ * song page's "Played" button. Personal: each member sees only their own.
+ */
+export const songPlay = sqliteTable(
+  'song_play',
+  {
+    id: text('id').primaryKey(),
+    bandId: text('band_id')
+      .notNull()
+      .references(() => band.id, { onDelete: 'cascade' }),
+    songId: text('song_id')
+      .notNull()
+      .references(() => song.id, { onDelete: 'cascade' }),
+    userId: text('user_id')
+      .notNull()
+      .references(() => user.id, { onDelete: 'cascade' }),
+    // TODO: let the player pick the instrument; always `guitar` for now.
+    instrument: text('instrument', { enum: PLAY_INSTRUMENTS }).notNull(),
+    playedAt: integer('played_at', { mode: 'timestamp_ms' }).notNull(),
+  },
+  (t) => [index('song_play_user_song_idx').on(t.userId, t.songId, t.playedAt)],
 )
 
 /** The songs chosen for an event, in playing order. */

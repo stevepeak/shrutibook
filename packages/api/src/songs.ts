@@ -1,4 +1,4 @@
-import { and, asc, eq, schema, sql } from '@app/db'
+import { and, asc, eq, max, schema, sql } from '@app/db'
 import { TRPCError } from '@trpc/server'
 import { z } from 'zod'
 
@@ -95,9 +95,19 @@ export const songPatchFields = z.object(patchShape(songFields.shape))
 const songIdInput = z.object({ id: z.string() })
 
 export const songsRouter = router({
-  /** The signed-in user's songs, A–Z. */
+  /** The band's songs, A–Z, with when the signed-in member last played
+   * each (ms; `null` if never). */
   list: bandProcedure.query(async ({ ctx }) => {
-    return await ctx.db
+    const lastPlay = ctx.db
+      .select({
+        songId: schema.songPlay.songId,
+        playedAt: max(schema.songPlay.playedAt).as('last_played_at'),
+      })
+      .from(schema.songPlay)
+      .where(eq(schema.songPlay.userId, ctx.user.id))
+      .groupBy(schema.songPlay.songId)
+      .as('last_play')
+    const songs = await ctx.db
       .select({
         id: schema.song.id,
         title: schema.song.title,
@@ -109,10 +119,17 @@ export const songsRouter = router({
         hasLyrics: sql<boolean>`${schema.song.lyrics} is not null`.mapWith(
           Boolean,
         ),
+        lastPlayedAt: lastPlay.playedAt,
       })
       .from(schema.song)
+      .leftJoin(lastPlay, eq(lastPlay.songId, schema.song.id))
       .where(eq(schema.song.bandId, ctx.band.id))
       .orderBy(asc(schema.song.title))
+    // Plain ms: the client has no superjson to revive Dates.
+    return songs.map((song) => ({
+      ...song,
+      lastPlayedAt: song.lastPlayedAt?.getTime() ?? null,
+    }))
   }),
 
   get: bandProcedure.input(songIdInput).query(async ({ ctx, input }) => {

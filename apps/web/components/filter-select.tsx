@@ -20,6 +20,8 @@ type FilterSelectProps = {
   /** Raw column values; nulls are dropped, duplicates counted, sorted A–Z. */
   readonly values: readonly (string | null)[]
   readonly icon?: LucideIcon
+  /** Lists options in this order instead of A–Z. */
+  readonly order?: readonly string[]
   /** Draws a value (in the list and the applied pill); plain text otherwise. */
   readonly renderOption?: (value: string) => ReactNode
   /** Offers "Group by …" at the top of the list when given. */
@@ -40,6 +42,7 @@ export function FilterSelect({
   label,
   values,
   icon: Icon,
+  order,
   renderOption,
   group,
 }: FilterSelectProps): ReactElement {
@@ -53,9 +56,9 @@ export function FilterSelect({
   for (const v of values) {
     if (v !== null) counts.set(v, (counts.get(v) ?? 0) + 1)
   }
-  const options = [...counts.keys()].sort((a, b) => {
-    return a.localeCompare(b)
-  })
+  const options = order
+    ? order.filter((option) => counts.has(option))
+    : [...counts.keys()].sort((a, b) => a.localeCompare(b))
 
   useEffect(() => {
     if (!isOpen) return

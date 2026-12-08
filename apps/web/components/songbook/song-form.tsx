@@ -27,6 +27,7 @@ import { PrintSongDialog } from './print-song-dialog'
 import { SaveStatus } from './save-status'
 import { SongActionsMenu } from './song-actions-menu'
 import { SongChart } from './song-chart'
+import { PlayedButton } from './played-button'
 import { type SongMode, SongModeButton } from './song-mode-button'
 import { TagInput } from './tag-input'
 import { AUTOSAVE_MS } from './use-autosave'
@@ -335,6 +336,7 @@ export function SongForm({ songId, initial, onModeChange }: SongFormProps) {
             songId={songId}
             onPrint={() => setIsPrinting(true)}
           />
+          <PlayedButton songId={songId} />
           <SongModeButton mode="edit" onModeChange={onModeChange} />
         </div>
       </div>

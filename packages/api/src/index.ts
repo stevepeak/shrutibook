@@ -12,6 +12,7 @@ import { instrumentsRouter, samplesRouter } from './samples'
 import { siteRouter } from './site'
 import { songImportRouter } from './song-import'
 import { songMediaRouter } from './song-media'
+import { songPlaysRouter } from './song-plays'
 import { songsRouter } from './songs'
 import { tagsRouter } from './tags'
 import { createCallerFactory, protectedProcedure, router } from './trpc'
@@ -64,6 +65,7 @@ export const appRouter = router({
   chat: chatRouter,
   songs: songsRouter,
   songMedia: songMediaRouter,
+  songPlays: songPlaysRouter,
   songImport: songImportRouter,
   events: eventsRouter,
   eventTodos: eventTodosRouter,

@@ -5,6 +5,7 @@ import Link from 'next/link'
 import type { ReactElement } from 'react'
 
 import { PrevNextSongs } from './prev-next-songs'
+import { PlayedButton } from './played-button'
 import { type SongMode, SongModeButton } from './song-mode-button'
 import { SongReader, type SongReaderSong } from './song-reader'
 import { useSongEvent } from './use-song-event'
@@ -52,6 +53,7 @@ export function SongReadView({
               {fromEvent.at + 1} of {fromEvent.total}
             </span>
           ) : null}
+          <PlayedButton songId={songId} />
           <SongModeButton mode="read" onModeChange={onModeChange} />
         </div>
       </nav>

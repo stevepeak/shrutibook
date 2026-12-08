@@ -1,6 +1,6 @@
 'use client'
 
-import { KeyRound, Music, Search, Tag, User } from 'lucide-react'
+import { Guitar, KeyRound, Music, Search, Tag, User } from 'lucide-react'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import { Fragment, useEffect, useRef, useState } from 'react'
@@ -10,6 +10,7 @@ import { SearchInput } from '@/components/search-input'
 import { EmptyState, LoadingState } from '@/components/states'
 import { trpc } from '@/lib/trpc'
 
+import { PLAYED_BUCKETS, playedAgo, playedBucket } from './played-when'
 import { SongsBulkBar } from './songs-bulk-bar'
 import {
   filterSongs,
@@ -37,10 +38,12 @@ export function SongsTable() {
   const [key, setKey] = useState(initialView.key)
   const [artist, setArtist] = useState(initialView.artist)
   const [tag, setTag] = useState(initialView.tag)
+  const [played, setPlayed] = useState(initialView.played)
+  const [now] = useState(Date.now)
   const [groupBy, setGroupBy] = useState<GroupBy | null>(initialView.groupBy)
   useEffect(() => {
-    writeSongsView({ view: { query, key, artist, tag, groupBy } })
-  }, [query, key, artist, tag, groupBy])
+    writeSongsView({ view: { query, key, artist, tag, played, groupBy } })
+  }, [query, key, artist, tag, played, groupBy])
   const tagLook = useTagLooks()
   const [selected, setSelected] = useState<ReadonlySet<string>>(() => new Set())
   // The last row ticked, where a shift-click range starts.
@@ -57,9 +60,9 @@ export function SongsTable() {
     )
   }
 
-  const view = { query, key, artist, tag, groupBy }
+  const view = { query, key, artist, tag, played, groupBy }
   const matches = filterSongs({ songs: songs.data, view })
-  const isFiltered = Boolean(query.trim() || key || artist || tag)
+  const isFiltered = Boolean(query.trim() || key || artist || tag || played)
   const groups =
     groupBy === null ? null : groupSongs({ songs: matches, by: groupBy })
   // Rows in on-screen order; a song in several tag groups counts once.
@@ -178,6 +181,11 @@ export function SongsTable() {
           </div>
         )}
       </td>
+      <td className="hidden px-4 py-3.5 whitespace-nowrap text-muted-foreground md:table-cell">
+        {args.song.lastPlayedAt === null
+          ? '—'
+          : playedAgo({ at: args.song.lastPlayedAt, now })}
+      </td>
     </tr>
   )
 
@@ -230,6 +238,16 @@ export function SongsTable() {
               <TagPill name={name} look={tagLook(name)} />
             )}
           />
+          <FilterSelect
+            icon={Guitar}
+            label="Played"
+            value={played}
+            onChange={setPlayed}
+            order={PLAYED_BUCKETS}
+            values={songs.data.map((song) => {
+              return playedBucket({ lastPlayedAt: song.lastPlayedAt, now })
+            })}
+          />
         </div>
       </div>
 
@@ -237,7 +255,7 @@ export function SongsTable() {
         <EmptyState
           icon={Search}
           title="No songs match"
-          description="Try a different search, key, artist or tag."
+          description="Try a different search or filter."
           action={
             <button
               type="button"
@@ -246,6 +264,7 @@ export function SongsTable() {
                 setKey('')
                 setArtist('')
                 setTag('')
+                setPlayed('')
               }}
               className="text-sm text-primary hover:text-primary-hover"
             >
@@ -301,6 +320,12 @@ export function SongsTable() {
                 >
                   Tags
                 </th>
+                <th
+                  scope="col"
+                  className="hidden px-4 py-3 font-medium md:table-cell"
+                >
+                  Played
+                </th>
               </tr>
             </thead>
             <tbody className="divide-y divide-border">
@@ -311,7 +336,7 @@ export function SongsTable() {
                       <tr className="bg-muted/30">
                         <th
                           scope="colgroup"
-                          colSpan={5}
+                          colSpan={6}
                           className="px-4 py-2 text-left text-xs font-medium text-muted-foreground"
                         >
                           <span className="inline-flex items-center gap-2">

@@ -634,3 +634,29 @@ describe('fans', () => {
     expect(await asAda.fans.list()).toEqual([])
   })
 })
+
+describe('song plays', () => {
+  test('logs, lists and deletes only your own plays', async () => {
+    const { db, asAda, asBob } = await setup()
+    const { id: songId } = await asAda.songs.create(songInput('Hare Krishna'))
+    expect((await asAda.songs.list())[0]?.lastPlayedAt).toBeNull()
+
+    await asAda.songPlays.log({ songId })
+    const { id: playId } = await asAda.songPlays.log({ songId })
+    const plays = await asAda.songPlays.list({ songId })
+    expect(plays).toHaveLength(2)
+    expect(plays[0]?.instrument).toBe('guitar')
+    expect((await asAda.songs.list())[0]?.lastPlayedAt).toBe(
+      plays[0]?.playedAt ?? null,
+    )
+
+    // Bob, in another band, can't log, see or delete Ada's plays.
+    expect(asBob.songPlays.log({ songId })).rejects.toThrow()
+    expect(await asBob.songPlays.list({ songId })).toEqual([])
+    await asBob.songPlays.delete({ id: playId })
+    expect(await db.select().from(schema.songPlay)).toHaveLength(2)
+
+    await asAda.songPlays.delete({ id: playId })
+    expect(await asAda.songPlays.list({ songId })).toHaveLength(1)
+  })
+})

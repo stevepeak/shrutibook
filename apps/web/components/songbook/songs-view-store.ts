@@ -1,5 +1,7 @@
 import { z } from 'zod'
 
+import { playedBucket } from './played-when'
+
 const STORE_KEY = 'songs-table-view'
 
 const songsViewSchema = z.object({
@@ -7,6 +9,8 @@ const songsViewSchema = z.object({
   key: z.string().catch(''),
   artist: z.string().catch(''),
   tag: z.string().catch(''),
+  /** A `PLAYED_BUCKETS` label, or '' for any. */
+  played: z.string().catch(''),
   groupBy: z.enum(['key', 'artist', 'tag']).nullable().catch(null),
 })
 
@@ -17,6 +21,7 @@ const DEFAULT_VIEW: SongsView = {
   key: '',
   artist: '',
   tag: '',
+  played: '',
   groupBy: null,
 }
 
@@ -50,6 +55,8 @@ type ViewSong = {
   key: string | null
   artist: string | null
   tags: string[]
+  /** When the signed-in member last played it (ms), or `null`. */
+  lastPlayedAt: number | null
 }
 
 /** The songs that pass the view's search and filters, in list order. */
@@ -57,11 +64,14 @@ export function filterSongs<T extends ViewSong>(args: {
   songs: T[]
   view: SongsView
 }): T[] {
-  const { key, artist, tag } = args.view
+  const { key, artist, tag, played } = args.view
   const needle = args.view.query.trim().toLowerCase()
+  const now = Date.now()
   return args.songs.filter((song) => {
     return (
       (!key || song.key === key) &&
+      (!played ||
+        playedBucket({ lastPlayedAt: song.lastPlayedAt, now }) === played) &&
       (!artist || song.artist === artist) &&
       (!tag || song.tags.includes(tag)) &&
       (!needle ||
