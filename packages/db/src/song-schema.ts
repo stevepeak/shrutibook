@@ -256,8 +256,8 @@ export const eventAssetImage = sqliteTable(
   ],
 )
 
-/** Instruments a play can be logged on. */
-export const PLAY_INSTRUMENTS = ['guitar'] as const
+/** Instruments a play can be logged on; `piano` covers harmonium too. */
+export const PLAY_INSTRUMENTS = ['guitar', 'piano'] as const
 export type PlayInstrument = (typeof PLAY_INSTRUMENTS)[number]
 
 /**
@@ -277,7 +277,6 @@ export const songPlay = sqliteTable(
     userId: text('user_id')
       .notNull()
       .references(() => user.id, { onDelete: 'cascade' }),
-    // TODO: let the player pick the instrument; always `guitar` for now.
     instrument: text('instrument', { enum: PLAY_INSTRUMENTS }).notNull(),
     playedAt: integer('played_at', { mode: 'timestamp_ms' }).notNull(),
   },

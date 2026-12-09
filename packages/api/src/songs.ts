@@ -94,41 +94,57 @@ export const songPatchFields = z.object(patchShape(songFields.shape))
 
 const songIdInput = z.object({ id: z.string() })
 
+/** When a member last played a song on each instrument (ms). */
+type LastPlayed = Partial<Record<schema.PlayInstrument, number>>
+
 export const songsRouter = router({
   /** The band's songs, A–Z, with when the signed-in member last played
-   * each (ms; `null` if never). */
+   * each, per instrument (ms; an instrument is missing if never). */
   list: bandProcedure.query(async ({ ctx }) => {
-    const lastPlay = ctx.db
-      .select({
-        songId: schema.songPlay.songId,
-        playedAt: max(schema.songPlay.playedAt).as('last_played_at'),
-      })
-      .from(schema.songPlay)
-      .where(eq(schema.songPlay.userId, ctx.user.id))
-      .groupBy(schema.songPlay.songId)
-      .as('last_play')
-    const songs = await ctx.db
-      .select({
-        id: schema.song.id,
-        title: schema.song.title,
-        artist: schema.song.artist,
-        key: schema.song.key,
-        type: schema.song.type,
-        isPublic: schema.song.isPublic,
-        tags: schema.song.tags,
-        hasLyrics: sql<boolean>`${schema.song.lyrics} is not null`.mapWith(
-          Boolean,
-        ),
-        lastPlayedAt: lastPlay.playedAt,
-      })
-      .from(schema.song)
-      .leftJoin(lastPlay, eq(lastPlay.songId, schema.song.id))
-      .where(eq(schema.song.bandId, ctx.band.id))
-      .orderBy(asc(schema.song.title))
+    const [songs, lastPlays] = await Promise.all([
+      ctx.db
+        .select({
+          id: schema.song.id,
+          title: schema.song.title,
+          artist: schema.song.artist,
+          key: schema.song.key,
+          type: schema.song.type,
+          isPublic: schema.song.isPublic,
+          tags: schema.song.tags,
+          hasLyrics: sql<boolean>`${schema.song.lyrics} is not null`.mapWith(
+            Boolean,
+          ),
+        })
+        .from(schema.song)
+        .where(eq(schema.song.bandId, ctx.band.id))
+        .orderBy(asc(schema.song.title)),
+      ctx.db
+        .select({
+          songId: schema.songPlay.songId,
+          instrument: schema.songPlay.instrument,
+          playedAt: max(schema.songPlay.playedAt),
+        })
+        .from(schema.songPlay)
+        .where(
+          and(
+            eq(schema.songPlay.userId, ctx.user.id),
+            eq(schema.songPlay.bandId, ctx.band.id),
+          ),
+        )
+        .groupBy(schema.songPlay.songId, schema.songPlay.instrument),
+    ])
     // Plain ms: the client has no superjson to revive Dates.
+    const lastPlayed = new Map<string, LastPlayed>()
+    for (const play of lastPlays) {
+      if (play.playedAt === null) continue
+      lastPlayed.set(play.songId, {
+        ...lastPlayed.get(play.songId),
+        [play.instrument]: play.playedAt.getTime(),
+      })
+    }
     return songs.map((song) => ({
       ...song,
-      lastPlayedAt: song.lastPlayedAt?.getTime() ?? null,
+      lastPlayed: lastPlayed.get(song.id) ?? {},
     }))
   }),
 

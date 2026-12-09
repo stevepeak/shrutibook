@@ -1,16 +1,31 @@
 'use client'
 
-import { ChevronDown, Guitar, X } from 'lucide-react'
-import { type ReactElement, useEffect, useRef, useState } from 'react'
+import type { PlayInstrument } from '@app/db'
+import { ChevronDown, X } from 'lucide-react'
+import {
+  type ReactElement,
+  useEffect,
+  useRef,
+  useState,
+  useSyncExternalStore,
+} from 'react'
 import { toast } from 'sonner'
 
 import { trpc } from '@/lib/trpc'
 
+import {
+  PLAY_INSTRUMENT_IDS,
+  PLAY_INSTRUMENT_INFO,
+  readPlayInstrument,
+  writePlayInstrument,
+} from './play-instruments'
 import { playCadence, playedAgo, playsWithin } from './played-when'
 
 type PlayedButtonProps = {
   readonly songId: string
 }
+
+const noSubscribe = () => () => {}
 
 const DATE_FORMAT = new Intl.DateTimeFormat(undefined, {
   weekday: 'short',
@@ -21,8 +36,9 @@ const DATE_FORMAT = new Intl.DateTimeFormat(undefined, {
 
 /**
  * The song page's "Played" split button: the left half logs that you just
- * played the song (on guitar, for now); the right half says when you last
- * did and opens how often you play it.
+ * played the song on your instrument; the right half says when you last did,
+ * opens how often you play it and lets you switch instrument (remembered on
+ * this device).
  */
 export function PlayedButton({ songId }: PlayedButtonProps): ReactElement {
   const utils = trpc.useUtils()
@@ -31,6 +47,15 @@ export function PlayedButton({ songId }: PlayedButtonProps): ReactElement {
   const [isOpen, setIsOpen] = useState(false)
   // Fixed for the visit; a play logged since reads as "today" anyway.
   const [now] = useState(Date.now)
+  // The server can't know, so it renders guitar until hydration.
+  const storedInstrument = useSyncExternalStore(
+    noSubscribe,
+    readPlayInstrument,
+    () => 'guitar' as const,
+  )
+  const [picked, setPicked] = useState<PlayInstrument | null>(null)
+  const instrument = picked ?? storedInstrument
+  const info = PLAY_INSTRUMENT_INFO[instrument]
   const refresh = async () => {
     await utils.songPlays.list.invalidate({ songId })
     await utils.songs.list.invalidate()
@@ -40,9 +65,10 @@ export function PlayedButton({ songId }: PlayedButtonProps): ReactElement {
     onError: () => toast.error('Could not remove the play — try again.'),
   })
   const log = trpc.songPlays.log.useMutation({
-    onSuccess: async ({ id }) => {
+    onSuccess: async ({ id }, input) => {
       await refresh()
-      toast.success('Logged a play on guitar', {
+      const label = PLAY_INSTRUMENT_INFO[input.instrument ?? 'guitar'].label
+      toast.success(`Logged a play on ${label.toLowerCase()}`, {
         action: { label: 'Undo', onClick: () => remove.mutate({ id }) },
       })
     },
@@ -78,12 +104,11 @@ export function PlayedButton({ songId }: PlayedButtonProps): ReactElement {
         <button
           type="button"
           disabled={log.isPending}
-          // TODO: pick the instrument; always guitar for now.
-          onClick={() => log.mutate({ songId, instrument: 'guitar' })}
-          title="Log that you just played this on guitar"
+          onClick={() => log.mutate({ songId, instrument })}
+          title={`Log that you just played this on ${info.title.toLowerCase()}`}
           className="inline-flex items-center gap-1.5 rounded-l-md px-2.5 hover:bg-muted hover:text-foreground disabled:opacity-50"
         >
-          <Guitar className="h-4 w-4" aria-hidden="true" />
+          <info.icon className="h-4 w-4" aria-hidden="true" />
           Played
         </button>
         <button
@@ -111,6 +136,35 @@ export function PlayedButton({ songId }: PlayedButtonProps): ReactElement {
           aria-label="Your plays of this song"
           className="absolute top-full right-0 z-20 mt-1 flex w-72 flex-col gap-3 rounded-md border border-border bg-popover p-3 text-sm text-popover-foreground shadow-md"
         >
+          <div className="flex items-center gap-2">
+            <span className="text-muted-foreground">Playing on</span>
+            <div className="ml-auto flex rounded-md bg-muted p-0.5">
+              {PLAY_INSTRUMENT_IDS.map((id) => {
+                const option = PLAY_INSTRUMENT_INFO[id]
+                const isOn = id === instrument
+                return (
+                  <button
+                    key={id}
+                    type="button"
+                    title={option.title}
+                    aria-pressed={isOn}
+                    onClick={() => {
+                      setPicked(id)
+                      writePlayInstrument({ instrument: id })
+                    }}
+                    className={`inline-flex items-center gap-1.5 rounded px-2 py-1 ${
+                      isOn
+                        ? 'bg-card font-medium text-foreground shadow-sm'
+                        : 'text-muted-foreground hover:text-foreground'
+                    }`}
+                  >
+                    <option.icon className="h-3.5 w-3.5" aria-hidden="true" />
+                    {option.label}
+                  </button>
+                )
+              })}
+            </div>
+          </div>
           {times.length === 0 ? (
             <p className="text-muted-foreground">
               You haven&apos;t logged a play yet. Press{' '}
@@ -147,32 +201,35 @@ export function PlayedButton({ songId }: PlayedButtonProps): ReactElement {
                 </p>
               ) : null}
               <ul className="flex max-h-56 flex-col overflow-y-auto">
-                {(plays.data ?? []).map((play) => (
-                  <li
-                    key={play.id}
-                    className="group flex items-center gap-2 rounded px-1 py-1 hover:bg-muted"
-                  >
-                    <Guitar
-                      className="h-3.5 w-3.5 shrink-0 text-muted-foreground"
-                      aria-label={play.instrument}
-                    />
-                    <span className="text-foreground">
-                      {DATE_FORMAT.format(play.playedAt)}
-                    </span>
-                    <span className="text-xs text-muted-foreground">
-                      {playedAgo({ at: play.playedAt, now })}
-                    </span>
-                    <button
-                      type="button"
-                      disabled={remove.isPending}
-                      onClick={() => remove.mutate({ id: play.id })}
-                      aria-label="Remove this play"
-                      className="ml-auto inline-flex h-5 w-5 items-center justify-center rounded text-muted-foreground opacity-0 group-hover:opacity-100 hover:text-foreground focus-visible:opacity-100"
+                {(plays.data ?? []).map((play) => {
+                  const PlayIcon = PLAY_INSTRUMENT_INFO[play.instrument].icon
+                  return (
+                    <li
+                      key={play.id}
+                      className="group flex items-center gap-2 rounded px-1 py-1 hover:bg-muted"
                     >
-                      <X className="h-3.5 w-3.5" aria-hidden="true" />
-                    </button>
-                  </li>
-                ))}
+                      <PlayIcon
+                        className="h-3.5 w-3.5 shrink-0 text-muted-foreground"
+                        aria-label={PLAY_INSTRUMENT_INFO[play.instrument].title}
+                      />
+                      <span className="text-foreground">
+                        {DATE_FORMAT.format(play.playedAt)}
+                      </span>
+                      <span className="text-xs text-muted-foreground">
+                        {playedAgo({ at: play.playedAt, now })}
+                      </span>
+                      <button
+                        type="button"
+                        disabled={remove.isPending}
+                        onClick={() => remove.mutate({ id: play.id })}
+                        aria-label="Remove this play"
+                        className="ml-auto inline-flex h-5 w-5 items-center justify-center rounded text-muted-foreground opacity-0 group-hover:opacity-100 hover:text-foreground focus-visible:opacity-100"
+                      >
+                        <X className="h-3.5 w-3.5" aria-hidden="true" />
+                      </button>
+                    </li>
+                  )
+                })}
               </ul>
             </>
           )}

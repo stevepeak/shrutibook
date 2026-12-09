@@ -1,6 +1,12 @@
 import { z } from 'zod'
 
-import { playedBucket } from './played-when'
+import { PLAY_INSTRUMENT_IDS } from './play-instruments'
+import {
+  type LastPlayed,
+  matchesPlayed,
+  PLAYED_WINDOWS,
+  type PlayedFilter,
+} from './played-when'
 
 const STORE_KEY = 'songs-table-view'
 
@@ -9,8 +15,14 @@ const songsViewSchema = z.object({
   key: z.string().catch(''),
   artist: z.string().catch(''),
   tag: z.string().catch(''),
-  /** A `PLAYED_BUCKETS` label, or '' for any. */
-  played: z.string().catch(''),
+  played: z
+    .object({
+      isPlayed: z.boolean(),
+      instrument: z.enum(PLAY_INSTRUMENT_IDS).nullable(),
+      within: z.enum(PLAYED_WINDOWS),
+    })
+    .nullable()
+    .catch(null) satisfies z.ZodType<PlayedFilter | null>,
   groupBy: z.enum(['key', 'artist', 'tag']).nullable().catch(null),
 })
 
@@ -21,7 +33,7 @@ const DEFAULT_VIEW: SongsView = {
   key: '',
   artist: '',
   tag: '',
-  played: '',
+  played: null,
   groupBy: null,
 }
 
@@ -55,8 +67,8 @@ type ViewSong = {
   key: string | null
   artist: string | null
   tags: string[]
-  /** When the signed-in member last played it (ms), or `null`. */
-  lastPlayedAt: number | null
+  /** When the signed-in member last played it on each instrument. */
+  lastPlayed: LastPlayed
 }
 
 /** The songs that pass the view's search and filters, in list order. */
@@ -71,7 +83,7 @@ export function filterSongs<T extends ViewSong>(args: {
     return (
       (!key || song.key === key) &&
       (!played ||
-        playedBucket({ lastPlayedAt: song.lastPlayedAt, now }) === played) &&
+        matchesPlayed({ filter: played, lastPlayed: song.lastPlayed, now })) &&
       (!artist || song.artist === artist) &&
       (!tag || song.tags.includes(tag)) &&
       (!needle ||

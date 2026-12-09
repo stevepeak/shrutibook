@@ -639,16 +639,26 @@ describe('song plays', () => {
   test('logs, lists and deletes only your own plays', async () => {
     const { db, asAda, asBob } = await setup()
     const { id: songId } = await asAda.songs.create(songInput('Hare Krishna'))
-    expect((await asAda.songs.list())[0]?.lastPlayedAt).toBeNull()
+    expect((await asAda.songs.list())[0]?.lastPlayed).toEqual({})
 
     await asAda.songPlays.log({ songId })
     const { id: playId } = await asAda.songPlays.log({ songId })
     const plays = await asAda.songPlays.list({ songId })
     expect(plays).toHaveLength(2)
     expect(plays[0]?.instrument).toBe('guitar')
-    expect((await asAda.songs.list())[0]?.lastPlayedAt).toBe(
-      plays[0]?.playedAt ?? null,
-    )
+    expect((await asAda.songs.list())[0]?.lastPlayed).toEqual({
+      guitar: plays[0]?.playedAt,
+    })
+
+    // The last play is kept per instrument.
+    await asAda.songPlays.log({ songId, instrument: 'piano' })
+    const [piano] = await asAda.songPlays.list({ songId })
+    expect(piano?.instrument).toBe('piano')
+    expect((await asAda.songs.list())[0]?.lastPlayed).toEqual({
+      guitar: plays[0]?.playedAt,
+      piano: piano?.playedAt,
+    })
+    await asAda.songPlays.delete({ id: piano?.id ?? '' })
 
     // Bob, in another band, can't log, see or delete Ada's plays.
     expect(asBob.songPlays.log({ songId })).rejects.toThrow()

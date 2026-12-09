@@ -17,6 +17,7 @@ export type {
   LyricLine,
   LyricSheet,
   PianoVoicings,
+  PlayInstrument,
   ShareImage,
   SongImportStatus,
   SongMediaKind,

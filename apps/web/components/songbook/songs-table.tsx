@@ -1,6 +1,6 @@
 'use client'
 
-import { Guitar, KeyRound, Music, Search, Tag, User } from 'lucide-react'
+import { KeyRound, Music, Search, Tag, User } from 'lucide-react'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import { Fragment, useEffect, useRef, useState } from 'react'
@@ -10,7 +10,8 @@ import { SearchInput } from '@/components/search-input'
 import { EmptyState, LoadingState } from '@/components/states'
 import { trpc } from '@/lib/trpc'
 
-import { PLAYED_BUCKETS, playedAgo, playedBucket } from './played-when'
+import { PlayedFilterChip } from './played-filter'
+import { lastPlayedOn, playedAgo } from './played-when'
 import { SongsBulkBar } from './songs-bulk-bar'
 import {
   filterSongs,
@@ -107,6 +108,15 @@ export function SongsTable() {
     setSelected(next)
   }
 
+  // The played column follows the filter's instrument; any, otherwise.
+  const lastPlayedText = (args: { song: (typeof matches)[number] }) => {
+    const at = lastPlayedOn({
+      lastPlayed: args.song.lastPlayed,
+      instrument: played?.instrument ?? null,
+    })
+    return at === null ? '—' : playedAgo({ at, now })
+  }
+
   const renderRow = (args: {
     song: (typeof matches)[number]
     group: string
@@ -182,9 +192,7 @@ export function SongsTable() {
         )}
       </td>
       <td className="hidden px-4 py-3.5 whitespace-nowrap text-muted-foreground md:table-cell">
-        {args.song.lastPlayedAt === null
-          ? '—'
-          : playedAgo({ at: args.song.lastPlayedAt, now })}
+        {lastPlayedText({ song: args.song })}
       </td>
     </tr>
   )
@@ -238,15 +246,11 @@ export function SongsTable() {
               <TagPill name={name} look={tagLook(name)} />
             )}
           />
-          <FilterSelect
-            icon={Guitar}
-            label="Played"
+          <PlayedFilterChip
             value={played}
             onChange={setPlayed}
-            order={PLAYED_BUCKETS}
-            values={songs.data.map((song) => {
-              return playedBucket({ lastPlayedAt: song.lastPlayedAt, now })
-            })}
+            songs={songs.data}
+            now={now}
           />
         </div>
       </div>
@@ -264,7 +268,7 @@ export function SongsTable() {
                 setKey('')
                 setArtist('')
                 setTag('')
-                setPlayed('')
+                setPlayed(null)
               }}
               className="text-sm text-primary hover:text-primary-hover"
             >
