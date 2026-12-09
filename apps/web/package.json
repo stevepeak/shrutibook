@@ -57,7 +57,7 @@
     "react": "catalog:",
     "react-dom": "catalog:",
     "sonner": "^2.0.8",
-    "stripe": "^23.2.0",
+    "stripe": "^23.3.0",
     "tone": "^15.1.22",
     "zod": "catalog:"
   },
