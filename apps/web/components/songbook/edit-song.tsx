@@ -9,7 +9,7 @@ import { useIsPhone } from '@/lib/use-is-phone'
 
 import { SongForm } from './song-form'
 import { SongImportBanner } from './song-import-banner'
-import type { SongMode } from './song-mode-button'
+import { readSongMode, type SongMode, writeSongMode } from './song-mode-button'
 import { SongNav } from './song-nav'
 import { SongReadView } from './song-read-view'
 
@@ -19,7 +19,7 @@ interface EditSongProps {
 
 /** The song page: loads a song, then shows it read-only to play along with,
  * or as its editable form. Phones start read-only, so scrolling can't drag a
- * chord; bigger screens start editing. Either can switch. */
+ * chord; bigger screens start editing. Switching holds for the tab. */
 export function EditSong({ songId }: EditSongProps) {
   const song = trpc.songs.get.useQuery(
     { id: songId },
@@ -36,8 +36,12 @@ export function EditSong({ songId }: EditSongProps) {
   const revision = useAssistantRevision()
   const isPhone = useIsPhone()
   // `null` until switched: follows the screen, which is only known once
-  // hydrated. Kept per song (the page remounts this per song).
-  const [chosenMode, setChosenMode] = useState<SongMode | null>(null)
+  // hydrated. Once switched it holds through navigation in this tab.
+  const [chosenMode, setChosenMode] = useState<SongMode | null>(readSongMode)
+  const chooseMode = (next: SongMode) => {
+    setChosenMode(next)
+    writeSongMode({ mode: next })
+  }
   const mode = chosenMode ?? (isPhone ? 'read' : 'edit')
 
   if (song.isLoading) return <LoadingState variant="block" />
@@ -57,7 +61,7 @@ export function EditSong({ songId }: EditSongProps) {
         <SongReadView
           songId={songId}
           song={song.data}
-          onModeChange={setChosenMode}
+          onModeChange={chooseMode}
         />
       </>
     )
@@ -70,7 +74,7 @@ export function EditSong({ songId }: EditSongProps) {
         key={importStatus === 'running' ? `import-${updatedAt}` : revision}
         songId={songId}
         initial={song.data}
-        onModeChange={setChosenMode}
+        onModeChange={chooseMode}
       />
       <SongNav songId={songId} />
     </>

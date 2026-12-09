@@ -4,6 +4,28 @@ import type { ReactElement } from 'react'
 /** Whether the song page reads the song or edits it. */
 export type SongMode = 'read' | 'edit'
 
+const STORE_KEY = 'song-mode'
+
+/** The mode last switched to in this tab, so it holds from song to song;
+ * `null` until switched (the page then follows the screen size). */
+export function readSongMode(): SongMode | null {
+  try {
+    const stored = window.sessionStorage.getItem(STORE_KEY)
+    return stored === 'read' || stored === 'edit' ? stored : null
+  } catch {
+    // No window (server render) or a blocked store.
+    return null
+  }
+}
+
+export function writeSongMode(args: { mode: SongMode }): void {
+  try {
+    window.sessionStorage.setItem(STORE_KEY, args.mode)
+  } catch {
+    // A blocked store only means the next song follows the screen size.
+  }
+}
+
 type SongModeButtonProps = {
   readonly mode: SongMode
   readonly onModeChange: (mode: SongMode) => void
