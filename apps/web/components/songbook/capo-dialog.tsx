@@ -1,10 +1,18 @@
 'use client'
 
 import { X } from 'lucide-react'
-import { useEffect, useRef } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 
-import { capoOptions, type ShapeDifficulty } from '@/lib/songbook/chords'
+import {
+  capoOptions,
+  capoShape,
+  MAX_CAPO,
+  type ShapeDifficulty,
+  transposeChord,
+} from '@/lib/songbook/chords'
+
+import { SlidingToggle } from './sliding-toggle'
 
 const DIFFICULTY_CLASS: Record<ShapeDifficulty, string> = {
   easy: 'text-foreground',
@@ -18,8 +26,19 @@ interface CapoDialogProps {
   capo: number | null
   suggested: number | null
   onPick: (capo: number) => void
+  /** When given, the dialog can also move the capo keeping the guitar shapes
+   * the same: the song's chords move with it, into a new key. */
+  keepShapes?: {
+    /** The capo the shapes are played at now (0 for none). */
+    capo: number
+    /** The song's key now, if known. */
+    songKey: string | null
+    onPick: (capo: number) => void
+  }
   onClose: () => void
 }
+
+type Keep = 'key' | 'shapes'
 
 /** Every capo position side by side, with its shapes, to pick one from. */
 export function CapoDialog({
@@ -27,9 +46,11 @@ export function CapoDialog({
   capo,
   suggested,
   onPick,
+  keepShapes,
   onClose,
 }: CapoDialogProps) {
   const ref = useRef<HTMLDialogElement>(null)
+  const [keep, setKeep] = useState<Keep>('key')
 
   useEffect(() => {
     ref.current?.showModal()
@@ -58,60 +79,161 @@ export function CapoDialog({
           </button>
         </div>
 
-        <div className="max-h-[60vh] overflow-auto">
-          <div
-            role="radiogroup"
-            aria-label="Capo position"
-            className="grid gap-1 font-mono text-sm"
-            style={{
-              gridTemplateColumns: `max-content repeat(${chords.length}, max-content) 1fr`,
-            }}
-          >
-            {capoOptions({ chords }).map((option) => {
-              const isPicked = option.capo === capo
-              return (
-                <button
-                  key={option.capo}
-                  type="button"
-                  role="radio"
-                  aria-checked={isPicked}
-                  onClick={() => {
-                    onPick(option.capo)
-                    ref.current?.close()
-                  }}
-                  className={`col-span-full grid grid-cols-subgrid items-center gap-x-4 rounded-md px-3 py-1.5 text-left transition-colors ${
-                    isPicked
-                      ? 'bg-primary/10 ring-1 ring-primary'
-                      : 'hover:bg-muted'
-                  }`}
-                >
-                  <span className="text-xs text-muted-foreground">
-                    {option.capo === 0 ? 'No capo' : `Capo ${option.capo}`}
-                  </span>
-                  {option.shapes.map((shape, i) => (
-                    <span
-                      key={chords[i]}
-                      className={`font-bold ${DIFFICULTY_CLASS[shape.difficulty]}`}
-                    >
-                      {shape.name}
-                    </span>
-                  ))}
-                  <span className="justify-self-end text-xs text-muted-foreground">
-                    {option.capo === suggested ? 'Suggested' : null}
-                  </span>
-                </button>
-              )
-            })}
+        {keepShapes ? (
+          <div className="flex flex-col gap-1.5">
+            <SlidingToggle<Keep>
+              label="Keep the"
+              options={[
+                { value: 'key', label: 'Key' },
+                { value: 'shapes', label: 'Shapes' },
+              ]}
+              value={keep}
+              onChange={setKeep}
+            />
+            <p className="text-xs text-muted-foreground">
+              {keep === 'key'
+                ? 'The song stays in its key; the shapes you play change.'
+                : 'Play the same shapes with the capo on another fret; the chords and key move with it.'}
+            </p>
           </div>
-        </div>
+        ) : null}
 
-        <p className="text-xs text-muted-foreground">
-          <span className={DIFFICULTY_CLASS.easy}>Open shape</span> ·{' '}
-          <span className={DIFFICULTY_CLASS.barre}>Barre</span> ·{' '}
-          <span className={DIFFICULTY_CLASS.hard}>Hard</span>
-        </p>
+        {keepShapes && keep === 'shapes' ? (
+          <KeepShapesList
+            chords={chords}
+            {...keepShapes}
+            onPick={(fret) => {
+              keepShapes.onPick(fret)
+              ref.current?.close()
+            }}
+          />
+        ) : (
+          <div className="max-h-[60vh] overflow-auto">
+            <div
+              role="radiogroup"
+              aria-label="Capo position"
+              className="grid gap-1 font-mono text-sm"
+              style={{
+                gridTemplateColumns: `max-content repeat(${chords.length}, max-content) 1fr`,
+              }}
+            >
+              {capoOptions({ chords }).map((option) => {
+                const isPicked = option.capo === capo
+                return (
+                  <button
+                    key={option.capo}
+                    type="button"
+                    role="radio"
+                    aria-checked={isPicked}
+                    onClick={() => {
+                      onPick(option.capo)
+                      ref.current?.close()
+                    }}
+                    className={`col-span-full grid grid-cols-subgrid items-center gap-x-4 rounded-md px-3 py-1.5 text-left transition-colors ${
+                      isPicked
+                        ? 'bg-primary/10 ring-1 ring-primary'
+                        : 'hover:bg-muted'
+                    }`}
+                  >
+                    <span className="text-xs text-muted-foreground">
+                      {option.capo === 0 ? 'No capo' : `Capo ${option.capo}`}
+                    </span>
+                    {option.shapes.map((shape, i) => (
+                      <span
+                        key={chords[i]}
+                        className={`font-bold ${DIFFICULTY_CLASS[shape.difficulty]}`}
+                      >
+                        {shape.name}
+                      </span>
+                    ))}
+                    <span className="justify-self-end text-xs text-muted-foreground">
+                      {option.capo === suggested ? 'Suggested' : null}
+                    </span>
+                  </button>
+                )
+              })}
+            </div>
+          </div>
+        )}
+
+        {keepShapes && keep === 'shapes' ? null : (
+          <p className="text-xs text-muted-foreground">
+            <span className={DIFFICULTY_CLASS.easy}>Open shape</span> ·{' '}
+            <span className={DIFFICULTY_CLASS.barre}>Barre</span> ·{' '}
+            <span className={DIFFICULTY_CLASS.hard}>Hard</span>
+          </p>
+        )}
       </div>
     </dialog>,
     document.body,
+  )
+}
+
+/** The capo positions for the shapes played now, each with the chords (and
+ * key) the song would sound in. */
+function KeepShapesList({
+  chords,
+  capo,
+  songKey,
+  onPick,
+}: {
+  chords: string[]
+  capo: number
+  songKey: string | null
+  onPick: (capo: number) => void
+}) {
+  const shapes = chords.map((name) => capoShape({ name, capo }))
+  const frets = Array.from({ length: MAX_CAPO + 1 }, (_, fret) => fret)
+  return (
+    <div className="flex flex-col gap-2">
+      <p className="font-mono text-sm">
+        <span className="font-sans text-xs text-muted-foreground">Shapes </span>
+        <span className="font-bold text-chord">{shapes.join('  ')}</span>
+      </p>
+      <div className="max-h-[60vh] overflow-auto">
+        <div
+          role="radiogroup"
+          aria-label="Move the capo, keeping the shapes"
+          className="grid gap-1 font-mono text-sm"
+          style={{
+            gridTemplateColumns: `max-content repeat(${chords.length}, max-content) 1fr`,
+          }}
+        >
+          {frets.map((fret) => {
+            const semitones = fret - capo
+            const isPicked = fret === capo
+            return (
+              <button
+                key={fret}
+                type="button"
+                role="radio"
+                aria-checked={isPicked}
+                onClick={() => onPick(fret)}
+                className={`col-span-full grid grid-cols-subgrid items-center gap-x-4 rounded-md px-3 py-1.5 text-left transition-colors ${
+                  isPicked
+                    ? 'bg-primary/10 ring-1 ring-primary'
+                    : 'hover:bg-muted'
+                }`}
+              >
+                <span className="text-xs text-muted-foreground">
+                  {fret === 0 ? 'No capo' : `Capo ${fret}`}
+                </span>
+                {chords.map((name) => (
+                  <span key={name} className="font-bold">
+                    {transposeChord({ name, semitones })}
+                  </span>
+                ))}
+                <span className="justify-self-end text-xs text-muted-foreground">
+                  {songKey
+                    ? `Key ${transposeChord({ name: songKey, semitones })}`
+                    : null}
+                  {isPicked ? ' · Now' : null}
+                </span>
+              </button>
+            )
+          })}
+        </div>
+      </div>
+    </div>
   )
 }

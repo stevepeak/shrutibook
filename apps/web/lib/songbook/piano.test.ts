@@ -7,6 +7,7 @@ import {
   moveOctave,
   noteName,
   songVoicings,
+  transposeVoicings,
   withoutVoicing,
 } from './piano'
 
@@ -108,5 +109,22 @@ describe('withoutVoicing', () => {
     expect(
       withoutVoicing({ saved: { Bb: [58], C: [60] }, name: 'A#' }),
     ).toEqual({ C: [60] })
+  })
+})
+
+describe('transposeVoicings', () => {
+  test('moves each voicing and renames it to its new chord', () => {
+    expect(
+      transposeVoicings({ saved: { F: [57, 60, 65] }, semitones: 2 }),
+    ).toEqual({ G: [59, 62, 67] })
+  })
+
+  test('shifts an octave rather than leave the keyboard', () => {
+    expect(
+      transposeVoicings({ saved: { C: [64, 67, 72] }, semitones: 1 }),
+    ).toEqual({ 'C#': [53, 56, 61] })
+    expect(
+      transposeVoicings({ saved: { C: [48, 52, 55] }, semitones: -1 }),
+    ).toEqual({ B: [59, 63, 66] })
   })
 })

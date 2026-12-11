@@ -8,7 +8,7 @@
 import type { LyricSheet } from './lyrics'
 
 /** The highest capo suggested; past this most guitars run out of neck. */
-const MAX_CAPO = 7
+export const MAX_CAPO = 7
 
 const PITCH: Record<string, number> = {
   C: 0,
@@ -119,6 +119,23 @@ export function transposeChord(args: {
   const bass =
     chord.bass === null ? '' : `/${spell(chord.bass + args.semitones)}`
   return `${spell(chord.root + args.semitones)}${chord.quality}${bass}`
+}
+
+/** Every chord in the sheet moved by `semitones`, e.g. to play the same
+ * guitar shapes with the capo on another fret. */
+export function transposeSheet(args: {
+  sheet: LyricSheet
+  semitones: number
+}): LyricSheet {
+  return {
+    lines: args.sheet.lines.map((line) => ({
+      ...line,
+      chords: line.chords.map((chord) => ({
+        ...chord,
+        name: transposeChord({ name: chord.name, semitones: args.semitones }),
+      })),
+    })),
+  }
 }
 
 /** One spelling per chord, so `A#m` and `Bbm` compare equal; unparseable

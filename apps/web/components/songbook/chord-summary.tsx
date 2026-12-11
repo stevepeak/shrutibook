@@ -4,6 +4,7 @@ import { Guitar } from 'lucide-react'
 import { useState } from 'react'
 
 import { capoShape, sheetChords, suggestCapo } from '@/lib/songbook/chords'
+import { detectKey } from '@/lib/songbook/key'
 import type { LyricSheet } from '@/lib/songbook/lyrics'
 
 import { CapoDialog } from './capo-dialog'
@@ -14,12 +15,20 @@ interface ChordSummaryProps {
    * shapes row); `null` is none picked, so the suggestion is offered. */
   capo: number | null
   onCapoChange: (capo: number | null) => void
+  /** Moves the capo to `capo` keeping the shapes played, moving every chord
+   * with it. Without it, the capo only changes the shapes. */
+  onCapoShift?: (capo: number) => void
 }
 
 /** The song's chords at a glance, with the guitar shapes for a capo. The
  * capo is suggested from the chords; clicking it plays the chart with it,
  * and "Change" picks another. */
-export function ChordSummary({ sheet, capo, onCapoChange }: ChordSummaryProps) {
+export function ChordSummary({
+  sheet,
+  capo,
+  onCapoChange,
+  onCapoShift,
+}: ChordSummaryProps) {
   // A capo picked in the dialog stays in the row when switched off (until a
   // reload, when the suggestion returns). "No capo" (0) drops the row.
   const [pickedCapo, setPickedCapo] = useState<number | null>(null)
@@ -108,6 +117,18 @@ export function ChordSummary({ sheet, capo, onCapoChange }: ChordSummaryProps) {
             setPickedCapo(fret)
             onCapoChange(fret)
           }}
+          keepShapes={
+            onCapoShift
+              ? {
+                  capo: isCapoOn ? capo : 0,
+                  songKey: detectKey({ sheet }),
+                  onPick: (fret) => {
+                    setPickedCapo(fret)
+                    onCapoShift(fret)
+                  },
+                }
+              : undefined
+          }
           onClose={() => setIsPicking(false)}
         />
       ) : null}

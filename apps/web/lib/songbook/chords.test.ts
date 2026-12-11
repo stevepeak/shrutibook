@@ -8,6 +8,7 @@ import {
   sheetChords,
   suggestCapo,
   transposeChord,
+  transposeSheet,
 } from './chords'
 import type { LyricSheet } from './lyrics'
 
@@ -141,5 +142,35 @@ describe('normalizeChord', () => {
     expect(normalizeChord('A#m')).toBe(normalizeChord('Bbm'))
     expect(normalizeChord(' D/F# ')).toBe('D/F#')
     expect(normalizeChord('N.C.')).toBe('N.C.')
+  })
+})
+
+describe('transposeSheet', () => {
+  test('moves every chord, leaving the rest of the line alone', () => {
+    const line = {
+      id: 'l1',
+      text: 'Om namah shivaya',
+      chords: [
+        { id: 'a', name: 'G', at: 0, step: 0 },
+        { id: 'b', name: 'Em7/B', at: 4, step: 8 },
+        { id: 'c', name: 'N.C.', at: 10, step: 16 },
+      ],
+      section: null,
+      pronunciation: null,
+      alt: null,
+      note: null,
+      splits: [],
+      timing: [],
+      strokes: [],
+      bars: 2,
+    }
+    const moved = transposeSheet({ sheet: { lines: [line] }, semitones: 2 })
+    expect(moved.lines[0]?.chords.map((c) => c.name)).toEqual([
+      'A',
+      'F#m7/C#',
+      'N.C.',
+    ])
+    expect(moved.lines[0]?.chords[1]).toMatchObject({ at: 4, step: 8 })
+    expect(moved.lines[0]?.text).toBe(line.text)
   })
 })

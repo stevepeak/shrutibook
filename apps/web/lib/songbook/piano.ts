@@ -17,7 +17,12 @@
 
 import type { PianoVoicings } from '@app/db'
 
-import { CHORD_ROOTS, normalizeChord, parseChord } from './chords'
+import {
+  CHORD_ROOTS,
+  normalizeChord,
+  parseChord,
+  transposeChord,
+} from './chords'
 import type { Timeline } from './timeline'
 
 export type { PianoVoicings }
@@ -230,6 +235,23 @@ export function withoutVoicing(args: {
   const key = normalizeChord(args.name)
   return Object.fromEntries(
     Object.entries(args.saved).filter(([name]) => name !== key),
+  )
+}
+
+/** Saved voicings moved by `semitones`, renamed to their new chords. One
+ * pushed off the keyboard drops an octave (or climbs one) to stay on it. */
+export function transposeVoicings(args: {
+  saved: PianoVoicings
+  semitones: number
+}): PianoVoicings {
+  return Object.fromEntries(
+    Object.entries(args.saved).map(([name, notes]) => {
+      let moved = notes.map((n) => n + args.semitones)
+      if (Math.max(...moved) > KEYBOARD.high) moved = moved.map((n) => n - 12)
+      if (Math.min(...moved) < KEYBOARD.low) moved = moved.map((n) => n + 12)
+      const renamed = transposeChord({ name, semitones: args.semitones })
+      return [normalizeChord(renamed), moved]
+    }),
   )
 }
 

@@ -14,9 +14,10 @@ import {
 import { toast } from 'sonner'
 
 import { MarkdownEditor } from '@/components/markdown/markdown-editor'
+import { transposeSheet } from '@/lib/songbook/chords'
 import { detectKey } from '@/lib/songbook/key'
 import { emptySheet, type LyricSheet, sheetToSave } from '@/lib/songbook/lyrics'
-import type { PianoVoicings } from '@/lib/songbook/piano'
+import { type PianoVoicings, transposeVoicings } from '@/lib/songbook/piano'
 import { trpc } from '@/lib/trpc'
 
 import { ChangeList } from './change-list'
@@ -446,6 +447,29 @@ export function SongForm({ songId, initial, onModeChange }: SongFormProps) {
                 : capo === 0
                   ? 'Set no capo'
                   : 'Turned the capo off',
+            },
+          )
+        }}
+        onCapoShift={(capo) => {
+          change(
+            (d) => {
+              const semitones = capo - (d.values.capo ?? 0)
+              return {
+                values: {
+                  ...d.values,
+                  capo,
+                  pianoVoicings: transposeVoicings({
+                    saved: d.values.pianoVoicings,
+                    semitones,
+                  }),
+                },
+                lyrics: transposeSheet({ sheet: d.lyrics, semitones }),
+              }
+            },
+            {
+              label: capo
+                ? `Moved to capo ${capo}, keeping the shapes`
+                : 'Took the capo off, keeping the shapes',
             },
           )
         }}
