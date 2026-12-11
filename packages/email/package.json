@@ -18,17 +18,17 @@
   },
   "dependencies": {
     "@react-email/components": "^1.0.12",
-    "@react-email/render": "^2.3.1",
+    "@react-email/render": "^2.3.2",
     "react": "catalog:",
     "react-dom": "catalog:"
   },
   "devDependencies": {
     "@app/eslint-config": "workspace:*",
-    "@react-email/ui": "6.11.19",
+    "@react-email/ui": "6.11.20",
     "@types/bun": "catalog:",
     "@types/react": "catalog:",
     "@types/react-dom": "catalog:",
-    "react-email": "6.11.19",
+    "react-email": "6.11.20",
     "tsconfig": "workspace:*",
     "typescript": "catalog:"
   }
