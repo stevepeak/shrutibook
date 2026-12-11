@@ -7,6 +7,7 @@ import {
   CalendarPlus,
   ChevronLeft,
   ChevronRight,
+  Guitar,
   type LucideIcon,
   LogOut,
   MicVocal,
@@ -106,6 +107,7 @@ interface CommandPaletteProps {
   onOpenChange: (open: boolean) => void
   /** Include the admin pages (007 console, setup). */
   isAdmin: boolean
+  onOpenChordFinder: () => void
 }
 
 /** The palette's current sub-list; `root` is the main search. */
@@ -114,13 +116,14 @@ type PalettePage = 'root' | 'add-to-event'
 /**
  * The ⌘K / Ctrl+K palette: find a song, event or artist, jump to a page,
  * switch theme, sign out. On a song page it can also add that song to an
- * event. Records load when the palette first opens and cmdk filters them
+ * event, and open the chord finder. Records load when the palette first opens and cmdk filters them
  * client-side.
  */
 export function CommandPalette({
   open,
   onOpenChange,
   isAdmin,
+  onOpenChordFinder,
 }: CommandPaletteProps) {
   const router = useRouter()
   const pathname = usePathname()
@@ -346,7 +349,9 @@ export function CommandPalette({
                     key={song.id}
                     value={`song ${song.id} ${song.title}`}
                     keywords={[song.artist ?? '', ...song.tags]}
-                    onSelect={() => run(() => router.push(`/songs/${song.id}`))}
+                    onSelect={() => {
+                      return run(() => router.push(`/songs/${song.id}`))
+                    }}
                     className={itemClass}
                   >
                     <Music
@@ -435,6 +440,26 @@ export function CommandPalette({
                 ))}
               </Command.Group>
             ))}
+
+            <Command.Group heading="Tools" className={groupClass}>
+              <Command.Item
+                value="chord finder"
+                keywords={[
+                  'identify',
+                  'name',
+                  'what chord',
+                  'guitar',
+                  'piano',
+                  'fretboard',
+                  'keys',
+                ]}
+                onSelect={() => run(onOpenChordFinder)}
+                className={itemClass}
+              >
+                <Guitar className="h-4 w-4 text-gray-500" aria-hidden="true" />
+                Chord finder
+              </Command.Item>
+            </Command.Group>
 
             <Command.Group heading="Theme" className={groupClass}>
               {THEME_OPTIONS.map(({ value, label, icon: Icon }) => (

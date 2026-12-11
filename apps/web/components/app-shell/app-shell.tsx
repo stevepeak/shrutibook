@@ -1,6 +1,13 @@
 'use client'
 
-import { ChevronLeft, ChevronRight, Menu, Search, X } from 'lucide-react'
+import {
+  ChevronLeft,
+  ChevronRight,
+  Guitar,
+  Menu,
+  Search,
+  X,
+} from 'lucide-react'
 import Link from 'next/link'
 import { usePathname } from 'next/navigation'
 import { type ReactNode, useEffect, useState } from 'react'
@@ -8,6 +15,7 @@ import { type ReactNode, useEffect, useState } from 'react'
 import { ChatWidget } from '@/components/chat/chat-widget'
 import { CommandPalette, ShortcutHint } from '@/components/command-palette'
 import { SiteFooter } from '@/components/site-footer'
+import { ChordFinderDialog } from '@/components/songbook/chord-finder-dialog'
 import { authClient } from '@/lib/auth-client'
 import { PRODUCT_NAME } from '@/lib/brand'
 
@@ -16,6 +24,7 @@ import { AppLogo } from './app-logo'
 import { BandSwitcher } from './band-switcher'
 import { ImpersonationBanner } from './impersonation-banner'
 import { NAV_ITEMS, type NavItem, SIDEBAR_COLLAPSED_COOKIE } from './nav'
+import { NavToolButton } from './nav-tool-button'
 import { RailTooltip } from './rail-tooltip'
 
 function isActive(pathname: string, href: string): boolean {
@@ -98,6 +107,7 @@ export function AppShell({
     return () => document.removeEventListener('keydown', onKeyDown)
   })
   const [paletteOpen, setPaletteOpen] = useState(false)
+  const [isChordFinderOpen, setIsChordFinderOpen] = useState(false)
 
   const user: AccountUser | null = session
     ? {
@@ -185,6 +195,23 @@ export function AppShell({
             collapsed={isCollapsed}
           />
         ))}
+
+        <p
+          className={`mt-3 mb-0.5 px-2 text-[0.6875rem] font-semibold tracking-wider text-gray-500 uppercase ${
+            isCollapsed ? 'sr-only' : ''
+          }`}
+        >
+          Tools
+        </p>
+        <NavToolButton
+          label="Chord finder"
+          icon={Guitar}
+          onClick={() => {
+            setMobileOpen(false)
+            setIsChordFinderOpen(true)
+          }}
+          collapsed={isCollapsed}
+        />
       </nav>
 
       <div className="border-t border-gray-200 p-2">
@@ -278,7 +305,11 @@ export function AppShell({
         open={paletteOpen}
         onOpenChange={setPaletteOpen}
         isAdmin={isAdmin}
+        onOpenChordFinder={() => setIsChordFinderOpen(true)}
       />
+      {isChordFinderOpen ? (
+        <ChordFinderDialog onClose={() => setIsChordFinderOpen(false)} />
+      ) : null}
     </div>
   )
 }

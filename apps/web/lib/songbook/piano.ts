@@ -28,8 +28,9 @@ export const KEYBOARD = { low: 48, high: 72 } as const
 /** Where the first chord is placed, unless the user chose otherwise. */
 const START_NOTE = 60
 
-/** Chord tones above the root, in semitones, for each catalog quality. */
-const QUALITY_INTERVALS: Record<string, readonly number[]> = {
+/** Chord tones above the root, in semitones, for each catalog quality,
+ * most-used first. */
+export const QUALITY_INTERVALS: Record<string, readonly number[]> = {
   '': [0, 4, 7],
   m: [0, 3, 7],
   '7': [0, 4, 7, 10],
@@ -54,7 +55,7 @@ const QUALITY_INTERVALS: Record<string, readonly number[]> = {
 /** A chord's voicing on the piano; `isSaved` when the user chose it. */
 export type Voicing = { notes: number[]; isSaved: boolean }
 
-type ChordTones = {
+export type ChordTones = {
   root: number
   /** Pitch classes (C = 0) of every note, the slash bass included. */
   pitches: number[]
@@ -64,7 +65,7 @@ type ChordTones = {
   seventh: number | null
 }
 
-function chordTones(name: string): ChordTones | null {
+export function chordTones(name: string): ChordTones | null {
   const chord = parseChord(name)
   if (!chord) return null
   const intervals = QUALITY_INTERVALS[chord.quality]
