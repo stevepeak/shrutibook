@@ -93,7 +93,7 @@ export function CapoDialog({
             <p className="text-xs text-muted-foreground">
               {keep === 'key'
                 ? 'The song stays in its key; the shapes you play change.'
-                : 'Play the same shapes with the capo on another fret; the chords and key move with it.'}
+                : 'Play the same shapes with the capo on another fret; the key moves with it. Below each shape is the chord it sounds as, for piano.'}
             </p>
           </div>
         ) : null}
@@ -108,7 +108,7 @@ export function CapoDialog({
             }}
           />
         ) : (
-          <div className="max-h-[60vh] overflow-auto">
+          <div className="max-h-[60vh] overflow-auto p-px">
             <div
               role="radiogroup"
               aria-label="Capo position"
@@ -186,11 +186,7 @@ function KeepShapesList({
   const frets = Array.from({ length: MAX_CAPO + 1 }, (_, fret) => fret)
   return (
     <div className="flex flex-col gap-2">
-      <p className="font-mono text-sm">
-        <span className="font-sans text-xs text-muted-foreground">Shapes </span>
-        <span className="font-bold text-chord">{shapes.join('  ')}</span>
-      </p>
-      <div className="max-h-[60vh] overflow-auto">
+      <div className="max-h-[60vh] overflow-auto p-px">
         <div
           role="radiogroup"
           aria-label="Move the capo, keeping the shapes"
@@ -209,25 +205,32 @@ function KeepShapesList({
                 role="radio"
                 aria-checked={isPicked}
                 onClick={() => onPick(fret)}
-                className={`col-span-full grid grid-cols-subgrid items-center gap-x-4 rounded-md px-3 py-1.5 text-left transition-colors ${
+                className={`col-span-full grid grid-cols-subgrid items-baseline gap-x-4 rounded-md px-3 py-1.5 text-left transition-colors ${
                   isPicked
                     ? 'bg-primary/10 ring-1 ring-primary'
                     : 'hover:bg-muted'
                 }`}
               >
-                <span className="text-xs text-muted-foreground">
+                <span className="font-bold">
                   {fret === 0 ? 'No capo' : `Capo ${fret}`}
                 </span>
-                {chords.map((name) => (
-                  <span key={name} className="font-bold">
-                    {transposeChord({ name, semitones })}
+                {chords.map((name, i) => (
+                  <span key={name} className="flex flex-col">
+                    <span className="font-bold text-chord">{shapes[i]}</span>
+                    <span className="text-xs text-muted-foreground">
+                      {transposeChord({ name, semitones })}
+                    </span>
                   </span>
                 ))}
-                <span className="justify-self-end text-xs text-muted-foreground">
-                  {songKey
-                    ? `Key ${transposeChord({ name: songKey, semitones })}`
-                    : null}
-                  {isPicked ? ' · Now' : null}
+                <span className="flex flex-col items-end justify-self-end">
+                  {songKey ? (
+                    <span className="font-bold">
+                      Key {transposeChord({ name: songKey, semitones })}
+                    </span>
+                  ) : null}
+                  {isPicked ? (
+                    <span className="text-xs text-muted-foreground">Now</span>
+                  ) : null}
                 </span>
               </button>
             )
