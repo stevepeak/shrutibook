@@ -52,7 +52,12 @@ const undoable = { [UNDO_HISTORY_ATTR]: '' }
 const pageButtonClass =
   'inline-flex items-center gap-1.5 rounded-md px-1.5 py-1 text-sm text-muted-foreground hover:bg-muted hover:text-foreground disabled:opacity-50'
 
-type SongInfo = { id: string; title: string; artist: string | null }
+type SongInfo = {
+  id: string
+  title: string
+  artist: string | null
+  key: string | null
+}
 type ArtistInfo = { id: string; name: string; photoUrl: string | null }
 
 type EventEditorProps = {
@@ -472,6 +477,14 @@ export function EventEditor({
                       }}
                     />
                   </div>
+                  {song?.key ? (
+                    <span
+                      title="Key"
+                      className="shrink-0 pt-0.5 font-mono text-sm text-muted-foreground"
+                    >
+                      {song.key}
+                    </span>
+                  ) : null}
                   <HoldToDeleteButton
                     label={`Remove ${title}`}
                     onDelete={() => {
