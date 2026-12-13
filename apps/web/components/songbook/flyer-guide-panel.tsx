@@ -35,9 +35,9 @@ export function FlyerGuidePanel({
         </h2>
         <p className="mt-1 text-sm text-muted-foreground">
           The <strong className="text-foreground">Flyer Director</strong> skill
-          designs this event’s flyers in your style — Instagram post and story,
-          YouTube cover and a printable page — from its details and your brand
-          kit, then writes the captions and texts.
+          designs this event’s flyers in your style as a Claude Design canvas —
+          a printable 8.5 × 11 page and a social-media version — from its
+          details and your brand kit, then writes the captions and texts.
         </p>
       </div>
 

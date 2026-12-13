@@ -225,8 +225,14 @@ describe('app MCP', () => {
         facebookUrl: null,
         linkUrl: 'https://sita.example',
         linkTitle: 'Blog',
+        lastMessagedAt: null,
       },
     ])
+    await call('mark_fan_messaged', { id, at: '2026-12-13T18:30:00Z' })
+    expect(await call('list_fans')).toMatchObject([
+      { id, lastMessagedAt: '2026-12-13T18:30:00.000Z' },
+    ])
+    await expect(call('mark_fan_messaged', { id: 'nope' })).rejects.toThrow()
     await call('delete_fan', { id })
     expect(await call('list_fans')).toEqual([])
   })

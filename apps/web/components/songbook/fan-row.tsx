@@ -13,6 +13,7 @@ import {
   fanCellInputClass,
   fanNoteCellClass,
 } from './fan-fields'
+import { FanLastSent } from './fan-last-sent'
 import { FanLinks } from './fan-links'
 
 type FanRowProps = { readonly fan: Fan }
@@ -76,6 +77,9 @@ export function FanRow({ fan }: FanRowProps): ReactElement {
           values={fan}
           onChange={(patch) => update.mutate({ id: fan.id, ...patch })}
         />
+      </td>
+      <td className="px-2 py-1">
+        <FanLastSent lastMessagedAt={fan.lastMessagedAt} />
       </td>
       <td className="px-2 py-1 text-right">
         <button

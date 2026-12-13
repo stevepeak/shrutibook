@@ -1,0 +1,1 @@
+ALTER TABLE `fan` ADD `last_messaged_at` integer;

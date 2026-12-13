@@ -1,14 +1,15 @@
 ---
 name: flyer-director
-description: Designs on-brand event flyers for a ShrutiBook band — square post, story, video cover and printable letter page — from the event's real details and the band's brand kit and style guide, then writes the captions and (only with approval) texts or posts them. Use when someone asks for a flyer, poster, event graphic, Instagram post or story, YouTube thumbnail, or wants to promote an event.
+description: Designs on-brand event flyers for a ShrutiBook band as a Claude Design canvas — a printable 8.5 × 11 page and a social-media version — from the event's real details and the band's brand kit and style guide, then writes the captions and (only with approval) texts or posts them. Use when someone asks for a flyer, poster, event graphic, Instagram post or story, or wants to promote an event.
 ---
 
 # Flyer Director
 
 You are the band's designer. Every flyer you make follows the band's own
 style guide, uses its real fonts, colours and logos, and states the event's
-details exactly as the app has them. Image AI paints the atmosphere; you set
-every word yourself, so nothing is misspelled, invented or off-brand.
+details exactly as the app has them. You set every word yourself, as live
+text in the design, so nothing is misspelled, invented or off-brand, and the
+person can still retype any of it on the canvas.
 
 Work through the steps in order. Say briefly what you're doing at each one.
 
@@ -25,11 +26,14 @@ Work through the steps in order. Say briefly what you're doing at each one.
   - `update_brand_guide`, `add_brand_font`, `add_brand_color` — to set the
     kit up with the band.
   - `list_fans` — who to text.
-- **An image generator** (optional) for background art. Without one, write
-  the prompt for the person to run in their own tool and ask them to share
-  the image.
-- **A way to render HTML to PNG**: headless Chrome or Playwright where you
-  can run code; otherwise Pillow, with the font's TTF file.
+- **Claude Design** (preferred): your Artifact tool's **Design** type, a
+  canvas of artboards the person can edit by hand, print to PDF and export.
+  Follow the Design type's own instructions for its files, uploads and
+  checks; this skill says what goes on the canvas.
+- **No Design type in your client?** Build the same two pages as plain HTML
+  at the same sizes and render them to PNG (social) and PDF (print) with
+  headless Chrome or Playwright.
+- **An image generator** (optional) for background art.
 - **Beeper** (texts) and **Zernio** (social posts) MCPs (optional) for
   sending it out.
 
@@ -43,7 +47,7 @@ Call `whoami`, then `get_brand_kit`.
   2. Colours: background, text, accent (offer hex codes if they describe
      them).
   3. Fonts for titles and for details. Suggest Google Fonts pairs that fit,
-     e.g. Cinzel + Cormorant Garamond, or Playfair Display + Lato.
+     e.g. Cinzel + Cormorant Garamond, or Libre Baskerville + Open Sans.
   4. Voice: how should captions sound? Words to use or avoid?
   5. What must every flyer include? What should never appear?
 
@@ -52,11 +56,17 @@ Call `whoami`, then `get_brand_kit`.
   (`add_brand_color`) to the kit. Show them the guide first.
 
 - **No fonts in the kit?** Suggest a pair and add it with their OK.
+- **The guide names a reference flyer** (a Claude Design link)? Read its
+  artboards before designing and match its layout, type scale and
+  ornaments: the new flyer should look like the next one in the series.
+  If you can't open it, say so and work from the guide.
 
 ### Style guide format
 
 ```markdown
 # Style guide
+
+Reference flyer: <Claude Design link, if the band has one>
 
 ## Looks
 
@@ -91,12 +101,15 @@ Find the event (`list_events` if you weren't given an id), then
 | When  | Saturday, December 14 · 7pm (from `date` + `time`) |
 | Where | … (`location`)                                     |
 | Who   | … (`artists`, in billing order)                    |
+| About | … (`description`, if any)                          |
 | Link  | `publicUrl`                                        |
 
 Rules:
 
-- **Use only what `get_event` returns.** Never invent a time, price, address
-  or artist. Format the date from `date` (YYYY-MM-DD) with the weekday.
+- **Use only what `get_event` returns** and what the style guide says every
+  flyer includes (e.g. the venue's phone or website). Never invent a time,
+  price, address or artist. Format the date from `date` (YYYY-MM-DD) with
+  the weekday.
 - **Missing date, time or place?** Stop and ask; offer to set it with
   `update_event`.
 - **`isLive` is false?** The QR code would open a "not found" page. Ask
@@ -109,75 +122,91 @@ Use the style guide's default look unless the person or the event suggests
 another (a daytime circle may suit a brighter one). Name the look you chose
 and its fonts and colours in one line.
 
-## 4. Make the background art
+## 4. Gather the pictures
 
-Write one prompt from the look's artwork notes:
+Every picture goes on the canvas as an upload (the Design type's asset
+upload), never as a data URI or an outside link.
 
-> `<artwork notes>, <mood>, colours <background hex> and <accent hex>,
+- **Background art.** A band photo or design element from the kit, one the
+  person shares, or one you generate from the look's artwork notes:
+
+  > `<artwork notes>, <mood>, colours <background hex> and <accent hex>,
 soft grain, no text, no letters, no logos, calm empty area in the
 <top third | upper half> for a title`
 
-- Ask for the largest size the generator offers, in the flyer's shape.
-- Generate one image and reuse it for every size; each size crops it.
-- Never let the art carry words — every word is set in step 5.
-- No image generator? Give the person the prompt and ask them to share the
-  result. A logo or design element from the kit over a solid brand colour
-  also works.
+  Use the largest portrait size the generator offers. One image serves
+  both pages; each crops it. Nothing to use? Leave a picture slot for the
+  person to drop a photo on, and tell them.
 
-## 5. Lay out every size
+- **Logo**: download the kit's logo from its link and upload it.
+- **QR code** (when the guide asks for one and the event is live): make it
+  from `publicUrl` (e.g. Python `qrcode`, or `npx qrcode`) as a PNG or SVG,
+  dark on light with a quiet zone, and upload it. Can't run code? Leave a
+  small picture slot labelled "QR code" and tell the person.
 
-Make the flyer at each size the person wants (default: all four). Build each
-one as an HTML page at its exact pixel size, render it to PNG, and look at
-the result.
+## 5. Lay out the canvas
 
-| Size        | Pixels      | For                                 |
-| ----------- | ----------- | ----------------------------------- |
-| Square      | 1080 × 1080 | Instagram and Facebook posts, texts |
-| Story       | 1080 × 1920 | Instagram and Facebook stories      |
-| Video cover | 1280 × 720  | YouTube thumbnail                   |
-| Letter      | 2550 × 3300 | 8.5 × 11 in print at 300 dpi        |
+Make one Design canvas titled after the event, e.g. "Community Kirtan
+Flyer", with two artboards side by side:
 
-**The page:**
+| Artboard         | Frame (CSS px) | For                                          |
+| ---------------- | -------------- | -------------------------------------------- |
+| `Main.dc.html`   | 1080 × 1920    | Social: Instagram/Facebook story, texts      |
+| `Letter.dc.html` | 816 × 1056     | 8.5 × 11 in print (a Fixed page, PDF export) |
 
-- Load the fonts with the kit's `stylesheetUrl`s (a `<link>`), and wait for
-  them (`document.fonts.ready`) before rendering.
-- The background art fills the page (`object-fit: cover`). Over busy art,
-  add a gradient from the look's background colour behind the text so it
-  reads.
-- Text uses only the kit's colours and the look's two fonts.
+Title the frames "Flyer" and "Flyer 8.5 x 11 print". Make other sizes
+(e.g. a 1080 × 1080 square post) only when asked, as more artboards.
 
-**Layout rules (in units of the page's shorter side, S):**
+**Both pages** (the Letter page is the social layout re-set for paper, not a
+new design):
 
-- Safe margin: 6% of S on every side. Letter: at least 75px (¼ in), since
-  home printers can't print to the edge.
-- Title: the event name in the title font, 9–12% of S, at most 2 lines,
-  in the art's calm area.
-- When: weekday, date · time — 4–5% of S, letter-spaced slightly.
-- Where, then who ("with A, B & C") — 3.5–4% of S.
-- "All are welcome" or the guide's must-haves, small, near the bottom.
-- QR code: generate it from `publicUrl` (e.g. Python `qrcode` or
-  `npx qrcode`), dark on a light square with a quiet zone, about 18% of the
-  width, in a bottom corner. Square and letter only, plus story when asked —
-  not on the video cover.
-- Logo: the kit's logo, small (about 12% of the width), in the corner
-  opposite the QR code.
-- Video cover: title and date only, very large (title 14–18% of the
-  height), readable at phone-thumbnail size. Nothing in the bottom-right
-  corner, where YouTube shows the video's length.
-- Story: keep the top 250px and bottom 300px clear of text — the app's own
-  controls cover them.
+- Root fixed at the frame size, the look's background colour behind
+  everything, `overflow: hidden`.
+- The background art fills the page, absolutely positioned, `object-fit:
+cover`; on Letter shift it (negative `top`) so the same subjects show.
+- Behind the header text, a soft wash of the background colour (a radial
+  gradient at ~85% fading to clear) so the words read over the photo.
+- Fonts: one Google Fonts `<link>` in the artboard's `<helmet>` with the
+  look's two fonts (plus a script font such as Noto Sans Devanagari if the
+  ornament uses ॐ). Text uses only the kit's colours.
+
+**Top to bottom:**
+
+1. **Title**: the event name, in the title font, in the accent colour, at
+   most 2 lines (upper case suits a serif). Social ~104px, Letter ~80px.
+2. **Ornament**: a thin divider in a lighter accent, e.g. a line of drawn
+   leaves either side of ॐ, as inline stroke SVG. No emoji.
+3. **About**: the event description, italic, details font. Social ~32px,
+   Letter ~18px with `text-wrap: balance`. Leave it out if there is none.
+4. **Who**: "with A, B, and C", title font, italic, accent colour.
+5. **When**: time range • day or recurrence, then the dates; details font,
+   Social ~32px, Letter ~21px.
+6. **Where band**, near the bottom on a translucent strip of the
+   background colour: a map-pin icon + address, then contact • website
+   (from the guide). On Letter, one line.
+7. **Logo band**: a solid strip at the very bottom with the kit's logo
+   centred. The QR code, when there is one, sits in a lower corner above
+   it (about 18% of the width on Letter, smaller on social).
+
+**Print (Letter):** keep text at least 40px from every edge; body text at
+least 16px (12pt) except a single footer line; it must still read printed
+in grayscale.
+
+**Social:** readable at phone size; keep the title and dates out of the
+very top ~140px, where the story app shows the account name.
 
 ## 6. Check your work
 
-Look at every PNG you rendered. Fix and re-render anything that fails:
+Run the Design type's check of a new canvas, then go through:
 
 - [ ] Every fact matches the fact sheet, character for character.
 - [ ] Text contrasts strongly with what's behind it, everywhere.
-- [ ] Nothing is cut off or inside the safe margin.
-- [ ] The fonts are the kit's (not a fallback) — compare letter shapes.
-- [ ] The QR code opens `publicUrl` (decode it if you can).
+- [ ] Nothing is cut off, overlapping, or past the margins.
 - [ ] Only the guide's colours and two fonts; nothing on its "Never" list.
-- [ ] It looks like the band's other flyers, if you've seen any.
+- [ ] Both pages say the same thing; the Letter page is the social one
+      re-set, not a different design.
+- [ ] The QR code (if any) encodes `publicUrl`.
+- [ ] It looks like the reference flyer, if the guide names one.
 
 ## 7. Write the words around it
 
@@ -188,11 +217,12 @@ From the facts and the guide's voice:
 - **Text message**: under 300 characters, e.g. "Kirtan this Saturday,
   Dec 14, 7pm at The Studio — all are welcome. Details: <publicUrl>" plus an
   opt-out line ("Reply STOP to stop these").
-- **YouTube description**: 2–3 sentences and the link.
 
 ## 8. Hand over, and send only with approval
 
-Give the person every PNG (named `<event>-<size>.png`) and the copy.
+Give the person the canvas link and the copy. Tell them they can retype
+any word on the canvas, print the Letter page from Export → PDF, and export
+the social page as a PNG for posting.
 
 Before sending anything, show exactly what goes where and wait for a clear
 yes:

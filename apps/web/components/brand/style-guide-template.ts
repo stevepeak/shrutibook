@@ -4,6 +4,8 @@
  */
 export const STYLE_GUIDE_TEMPLATE = `# Style guide
 
+Reference flyer: (a Claude Design link to a flyer to match, if you have one)
+
 ## Looks
 ### Temple Night (default)
 - Mood: candlelit, warm, intimate

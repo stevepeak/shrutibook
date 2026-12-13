@@ -32,6 +32,9 @@ export function FansTable(): ReactElement {
             <th scope="col" className="px-4 py-3 font-medium">
               Links
             </th>
+            <th scope="col" className="px-4 py-3 font-medium whitespace-nowrap">
+              Last sent
+            </th>
             <th scope="col" className="w-12 px-2 py-3">
               <span className="sr-only">Actions</span>
             </th>

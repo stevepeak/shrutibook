@@ -89,6 +89,7 @@ export function NewFanRow(): ReactElement {
           onChange={(patch) => setDraft((prev) => ({ ...prev, ...patch }))}
         />
       </td>
+      <td />
       <td className="px-2 py-1 text-right">
         <form id="new-fan" onSubmit={handleSubmit}>
           <button

@@ -15,10 +15,12 @@ export type FanLinkValues = {
   linkTitle: string | null
 }
 
-export type Fan = { id: string; notes: string | null } & Record<
-  FanTextKey,
-  string | null
-> &
+export type Fan = {
+  id: string
+  notes: string | null
+  /** ISO time, null if never. */
+  lastMessagedAt: string | null
+} & Record<FanTextKey, string | null> &
   FanLinkValues
 
 /** Same height and padding as an input cell, wider so the note has room. */

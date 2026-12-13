@@ -73,7 +73,7 @@ Samples are recorded sounds on an instrument: a note (e.g. C4), a chord (e.g. Am
 
 Artists are the musicians in your contacts: create_artist adds one with their bio and links, update_artist edits one and delete_artist removes one. Events are gatherings with an ordered song list and the artists playing; create_event adds one, update_event sets an event's details, its songs (with a note each, e.g. who leads) and its artists, and delete_event removes it.
 
-Fans are the people to tell about new events — your distribution list, each with an email and/or phone and optional links. list_fans reads it; create_fan, update_fan and delete_fan maintain it.
+Fans are the people to tell about new events — your distribution list, each with an email and/or phone and optional links. list_fans reads it; create_fan, update_fan and delete_fan maintain it. After messaging a fan, call mark_fan_messaged so list_fans shows when they last heard from you.
 
 The brand kit is how the band's flyers and posts should look and sound: get_brand_kit returns its style guide (Markdown: looks, voice, what every flyer includes, what to avoid), Google Fonts, colours, and logos and design elements with download links. Follow the style guide whenever you make anything for the band. For a flyer, use the flyer_director prompt — or call get_flyer_director for its instructions — which also uses get_event's publicUrl for the QR code.`
 
@@ -280,7 +280,7 @@ export const APP_MCP_TOOLS = {
     domain: 'fans',
     title: 'List fans',
     description:
-      'Your distribution list, in the order added: id, name, email, phone, notes (Markdown), Instagram, Facebook and one custom link (with its title).',
+      'Your distribution list, in the order added: id, name, email, phone, notes (Markdown), Instagram, Facebook, one custom link (with its title) and lastMessagedAt (ISO time, null if never).',
     readOnly: true,
   },
   create_fan: {
@@ -295,6 +295,13 @@ export const APP_MCP_TOOLS = {
     title: 'Edit a fan',
     description:
       'Changes only the fields passed; the rest stay as they are. null clears a field.',
+    readOnly: false,
+  },
+  mark_fan_messaged: {
+    domain: 'fans',
+    title: 'Record a fan was messaged',
+    description:
+      'Sets when you last messaged a fan — call it after each message you send them. at is an ISO date-time (e.g. 2026-12-13T18:30:00Z); leave it out for now.',
     readOnly: false,
   },
   delete_fan: {
@@ -335,7 +342,7 @@ export const APP_MCP_TOOLS = {
     domain: 'brand',
     title: 'Flyer Director instructions',
     description:
-      "How to design the band's event flyers — every size, from the event's details and the brand kit — and write and send the posts. Call it before making a flyer, then follow it. (Clients with MCP prompts can use the flyer_director prompt instead.)",
+      "How to design the band's event flyers as a Claude Design canvas — a printable 8.5 × 11 page and a social-media version, from the event's details and the brand kit — and write and send the posts. Call it before making a flyer, then follow it. (Clients with MCP prompts can use the flyer_director prompt instead.)",
     readOnly: true,
   },
 } satisfies Record<string, ToolMeta>
@@ -804,6 +811,18 @@ function registerTools(args: {
   tool('update_fan', { ...fanIdInput, ...fanPatchFields.shape }, (input) => {
     return caller.fans.update(input)
   })
+
+  tool(
+    'mark_fan_messaged',
+    {
+      ...fanIdInput,
+      at: z.iso
+        .datetime({ offset: true })
+        .optional()
+        .describe('When it was sent, as an ISO date-time. Defaults to now.'),
+    },
+    (input) => caller.fans.markMessaged(input),
+  )
 
   tool('delete_fan', fanIdInput, ({ id }) => caller.fans.delete({ id }))
 

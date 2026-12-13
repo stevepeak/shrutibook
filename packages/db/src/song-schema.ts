@@ -584,6 +584,9 @@ export const fan = sqliteTable(
     /** Any other link, e.g. their website, with an optional title. */
     linkUrl: text('link_url'),
     linkTitle: text('link_title'),
+    /** When the band last messaged them — set by the AI that sends the
+     * messages, through the MCP. */
+    lastMessagedAt: integer('last_messaged_at', { mode: 'timestamp_ms' }),
     createdAt: integer('created_at', { mode: 'timestamp_ms' }).notNull(),
   },
   (t) => [index('fan_band_created_idx').on(t.bandId, t.createdAt)],

@@ -37,17 +37,28 @@ const fanColumns = {
   facebookUrl: schema.fan.facebookUrl,
   linkUrl: schema.fan.linkUrl,
   linkTitle: schema.fan.linkTitle,
+  lastMessagedAt: schema.fan.lastMessagedAt,
 }
+
+const markMessagedInput = z.object({
+  id: z.string(),
+  /** Defaults to now. */
+  at: z.iso.datetime({ offset: true }).optional(),
+})
 
 /** The signed-in user's fans — who to contact when there's a new event. */
 export const fansRouter = router({
   /** In the order they were added. */
   list: bandProcedure.query(async ({ ctx }) => {
-    return await ctx.db
+    const rows = await ctx.db
       .select(fanColumns)
       .from(schema.fan)
       .where(eq(schema.fan.bandId, ctx.band.id))
       .orderBy(asc(schema.fan.createdAt))
+    return rows.map((row) => ({
+      ...row,
+      lastMessagedAt: row.lastMessagedAt?.toISOString() ?? null,
+    }))
   }),
 
   create: bandProcedure.input(fanFields).mutation(async ({ ctx, input }) => {
@@ -86,6 +97,22 @@ export const fansRouter = router({
         await ctx.db.update(schema.fan).set(fields).where(owned)
       }
       return { ok: true }
+    }),
+
+  /** Records that the fan was just messaged (or at `at`). */
+  markMessaged: bandProcedure
+    .input(markMessagedInput)
+    .mutation(async ({ ctx, input }) => {
+      const lastMessagedAt = input.at ? new Date(input.at) : new Date()
+      const updated = await ctx.db
+        .update(schema.fan)
+        .set({ lastMessagedAt })
+        .where(
+          and(eq(schema.fan.id, input.id), eq(schema.fan.bandId, ctx.band.id)),
+        )
+        .returning({ id: schema.fan.id })
+      if (updated.length === 0) throw new TRPCError({ code: 'NOT_FOUND' })
+      return { lastMessagedAt: lastMessagedAt.toISOString() }
     }),
 
   delete: bandProcedure.input(fanIdInput).mutation(async ({ ctx, input }) => {

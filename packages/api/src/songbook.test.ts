@@ -620,13 +620,25 @@ describe('fans', () => {
         facebookUrl: null,
         linkUrl: 'https://sita.example',
         linkTitle: 'Blog',
+        lastMessagedAt: null,
       },
     ])
+
+    await asAda.fans.markMessaged({ id, at: '2026-12-13T18:30:00Z' })
+    expect((await asAda.fans.list())[0]?.lastMessagedAt).toBe(
+      '2026-12-13T18:30:00.000Z',
+    )
+    await asAda.fans.markMessaged({ id })
+    const [fan] = await asAda.fans.list()
+    expect(Date.now() - Date.parse(fan?.lastMessagedAt ?? '')).toBeLessThan(
+      5_000,
+    )
 
     expect(await asBob.fans.list()).toEqual([])
     await expect(asBob.fans.update({ id, name: 'x' })).rejects.toThrow(
       'NOT_FOUND',
     )
+    await expect(asBob.fans.markMessaged({ id })).rejects.toThrow('NOT_FOUND')
     await asBob.fans.delete({ id })
     expect(await asAda.fans.list()).toHaveLength(1)
 
