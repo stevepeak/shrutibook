@@ -1,0 +1,1 @@
+ALTER TABLE `song_media` ADD `note` text;

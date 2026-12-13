@@ -510,7 +510,19 @@ describe('songMedia', () => {
 
     await asAda.songMedia.rename({ id: 'm1', name: 'Best take' })
     expect(await asAda.songMedia.list({ songId })).toMatchObject([
-      { name: 'Best take' },
+      { name: 'Best take', note: null },
+    ])
+
+    await expect(
+      asBob.songMedia.setNote({ id: 'm1', note: 'Mine' }),
+    ).rejects.toThrow('NOT_FOUND')
+    await asAda.songMedia.setNote({ id: 'm1', note: '  Slower tempo  ' })
+    expect(await asAda.songMedia.list({ songId })).toMatchObject([
+      { note: 'Slower tempo' },
+    ])
+    await asAda.songMedia.setNote({ id: 'm1', note: ' ' })
+    expect(await asAda.songMedia.list({ songId })).toMatchObject([
+      { note: null },
     ])
   })
 })

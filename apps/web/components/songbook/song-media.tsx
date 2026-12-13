@@ -5,18 +5,22 @@ import {
   Download,
   Image as ImageIcon,
   Loader2,
+  Mic,
   Music,
   Pencil,
+  Square,
   Trash2,
   Upload,
   Video,
 } from 'lucide-react'
-import { type DragEvent, useRef, useState } from 'react'
+import { type DragEvent, useEffect, useRef, useState } from 'react'
 import { toast } from 'sonner'
 
 import { secondaryButtonClass } from '@/components/settings/styles'
 import { trpc } from '@/lib/trpc'
 import { uploadFile } from '@/lib/upload-client'
+
+import { useClipRecorder } from './use-clip-recorder'
 
 const ACCEPT =
   'audio/*,video/mp4,video/quicktime,video/webm,image/jpeg,image/png,image/webp,image/gif'
@@ -32,8 +36,9 @@ interface SongMediaProps {
 }
 
 /**
- * A song's attached files: upload (button or drop), open one to play or view
- * it in place, rename, download or delete.
+ * A song's attached files: upload (button or drop) or record an audio clip,
+ * open one to play or view it in place, note what it is, rename, download or
+ * delete.
  */
 export function SongMedia({ songId }: SongMediaProps) {
   const utils = trpc.useUtils()
@@ -56,6 +61,12 @@ export function SongMedia({ songId }: SongMediaProps) {
     )
     await utils.songMedia.list.invalidate({ songId })
   }
+
+  const recorder = useClipRecorder({ onClip: (file) => void upload([file]) })
+  const isRecording = recorder.state.status === 'recording'
+  useEffect(() => {
+    if (recorder.state.status === 'error') toast.error(recorder.state.message)
+  }, [recorder.state])
 
   function onDrop(e: DragEvent) {
     e.preventDefault()
@@ -85,19 +96,41 @@ export function SongMedia({ songId }: SongMediaProps) {
             {items.length > 0 ? `${items.length} · ` : ''}drop files to upload
           </span>
         </div>
-        <button
-          type="button"
-          className={secondaryButtonClass}
-          onClick={() => inputRef.current?.click()}
-          disabled={uploading > 0}
-        >
-          {uploading > 0 ? (
-            <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
-          ) : (
-            <Upload className="h-4 w-4" aria-hidden="true" />
-          )}
-          {uploading > 0 ? `Uploading ${uploading}…` : 'Upload'}
-        </button>
+        <div className="flex items-center gap-2">
+          <button
+            type="button"
+            className={`${secondaryButtonClass} ${isRecording ? 'text-destructive' : ''}`}
+            onClick={() => {
+              return isRecording ? recorder.stop() : void recorder.record()
+            }}
+            aria-label={isRecording ? 'Stop recording' : 'Record a clip'}
+          >
+            {recorder.state.status === 'recording' ? (
+              <>
+                <Square className="h-4 w-4 fill-current" aria-hidden="true" />
+                <Elapsed since={recorder.state.startedAt} />
+              </>
+            ) : (
+              <>
+                <Mic className="h-4 w-4" aria-hidden="true" />
+                Record
+              </>
+            )}
+          </button>
+          <button
+            type="button"
+            className={secondaryButtonClass}
+            onClick={() => inputRef.current?.click()}
+            disabled={uploading > 0}
+          >
+            {uploading > 0 ? (
+              <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
+            ) : (
+              <Upload className="h-4 w-4" aria-hidden="true" />
+            )}
+            {uploading > 0 ? `Uploading ${uploading}…` : 'Upload'}
+          </button>
+        </div>
         <input
           ref={inputRef}
           type="file"
@@ -134,6 +167,7 @@ interface MediaItem {
   name: string
   r2Key: string
   sizeBytes: number
+  note: string | null
   /** ISO date, as tRPC sends it. */
   createdAt: string
 }
@@ -154,6 +188,10 @@ function MediaRow({ songId, item, isOpen, onToggle }: MediaRowProps) {
   const rename = trpc.songMedia.rename.useMutation({
     onSuccess: () => utils.songMedia.list.invalidate({ songId }),
     onError: () => toast.error('Could not rename — try again.'),
+  })
+  const setNote = trpc.songMedia.setNote.useMutation({
+    onSuccess: () => utils.songMedia.list.invalidate({ songId }),
+    onError: () => toast.error('Could not save the note — try again.'),
   })
 
   async function remove() {
@@ -215,6 +253,11 @@ function MediaRow({ songId, item, isOpen, onToggle }: MediaRowProps) {
               day: 'numeric',
             })}
           </span>
+          {item.note && !isOpen ? (
+            <span className="truncate text-xs text-muted-foreground italic">
+              {item.note}
+            </span>
+          ) : null}
         </div>
         <div className="flex flex-none items-center gap-0.5 text-muted-foreground">
           <button
@@ -252,7 +295,7 @@ function MediaRow({ songId, item, isOpen, onToggle }: MediaRowProps) {
         </div>
       </div>
       {isOpen ? (
-        <div className="px-3 pb-3 pl-16">
+        <div className="flex flex-col gap-2 px-3 pb-3 pl-16">
           {item.kind === 'audio' ? (
             <audio controls autoPlay src={url} className="w-full">
               <track kind="captions" />
@@ -269,9 +312,39 @@ function MediaRow({ songId, item, isOpen, onToggle }: MediaRowProps) {
           ) : (
             <img src={url} alt={item.name} className="max-h-96 rounded-md" />
           )}
+          <textarea
+            key={item.note ?? ''}
+            defaultValue={item.note ?? ''}
+            placeholder="Add a note — who's playing, what to listen for…"
+            aria-label={`Note for ${item.name}`}
+            rows={2}
+            maxLength={2000}
+            className="w-full resize-y rounded-md border border-input bg-background px-2 py-1.5 text-sm"
+            onBlur={(e) => {
+              const note = e.target.value.trim()
+              if (note !== (item.note ?? '')) {
+                setNote.mutate({ id: item.id, note })
+              }
+            }}
+          />
         </div>
       ) : null}
     </li>
+  )
+}
+
+/** A running m:ss clock from `since`. */
+function Elapsed({ since }: { since: number }) {
+  const [now, setNow] = useState(() => Date.now())
+  useEffect(() => {
+    const id = setInterval(() => setNow(Date.now()), 500)
+    return () => clearInterval(id)
+  }, [])
+  const seconds = Math.max(0, Math.floor((now - since) / 1000))
+  return (
+    <span className="tabular-nums">
+      {Math.floor(seconds / 60)}:{String(seconds % 60).padStart(2, '0')}
+    </span>
   )
 }
 

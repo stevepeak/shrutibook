@@ -518,6 +518,8 @@ export const songMedia = sqliteTable(
     r2Key: text('r2_key').notNull(),
     contentType: text('content_type').notNull(),
     sizeBytes: integer('size_bytes').notNull(),
+    /** A note about the file, e.g. "harmony take, slower tempo". */
+    note: text('note'),
     createdAt: integer('created_at', { mode: 'timestamp_ms' }).notNull(),
   },
   (t) => [index('song_media_song_idx').on(t.songId, t.createdAt)],

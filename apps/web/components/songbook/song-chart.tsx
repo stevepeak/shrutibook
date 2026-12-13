@@ -13,6 +13,7 @@ import { useEffect, useMemo, useState } from 'react'
 import type { LyricSheet } from '@/lib/songbook/lyrics'
 import type { PianoVoicings } from '@/lib/songbook/piano'
 import { songTimeline } from '@/lib/songbook/timeline'
+import { trpc } from '@/lib/trpc'
 
 import { KaraokeView } from './karaoke-view'
 import { LyricsEditor } from './lyrics-editor'
@@ -78,6 +79,12 @@ export function SongChart({
     return sheet.lines.some((line) => line.pronunciation)
   })
   const views = songId ? VIEWS : VIEWS.filter((v) => v.id !== 'media')
+  // Shares its cache with the Media view's list.
+  const media = trpc.songMedia.list.useQuery(
+    { songId: songId ?? '' },
+    { enabled: songId !== null },
+  )
+  const mediaCount = media.data?.length ?? 0
   const index = views.findIndex((v) => v.id === view)
 
   return (
@@ -118,6 +125,11 @@ export function SongChart({
             >
               <Icon className="h-4 w-4" aria-hidden="true" />
               {label}
+              {id === 'media' && mediaCount > 0 ? (
+                <span className="rounded-full bg-muted-foreground/15 px-1.5 text-xs tabular-nums">
+                  {mediaCount}
+                </span>
+              ) : null}
             </button>
           ))}
         </div>

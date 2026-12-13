@@ -21,6 +21,7 @@ export const songMediaRouter = router({
           r2Key: schema.songMedia.r2Key,
           contentType: schema.songMedia.contentType,
           sizeBytes: schema.songMedia.sizeBytes,
+          note: schema.songMedia.note,
           createdAt: schema.songMedia.createdAt,
         })
         .from(schema.songMedia)
@@ -41,6 +42,24 @@ export const songMediaRouter = router({
       const updated = await ctx.db
         .update(schema.songMedia)
         .set({ name: input.name })
+        .where(
+          and(
+            eq(schema.songMedia.id, input.id),
+            eq(schema.songMedia.bandId, ctx.band.id),
+          ),
+        )
+        .returning({ id: schema.songMedia.id })
+      if (updated.length === 0) throw new TRPCError({ code: 'NOT_FOUND' })
+      return { id: input.id }
+    }),
+
+  /** Sets the file's note; an empty one clears it. */
+  setNote: bandProcedure
+    .input(z.object({ id: z.string(), note: z.string().trim().max(2000) }))
+    .mutation(async ({ ctx, input }) => {
+      const updated = await ctx.db
+        .update(schema.songMedia)
+        .set({ note: input.note || null })
         .where(
           and(
             eq(schema.songMedia.id, input.id),
