@@ -1,7 +1,9 @@
 import type { ReactElement } from 'react'
 
-import { capoShape } from '@/lib/songbook/chords'
+import { ChordHover } from '@/components/songbook/chord-hover'
+import { capoShape, concertChord } from '@/lib/songbook/chords'
 import type { LyricSheet } from '@/lib/songbook/lyrics'
+import type { PianoVoicings } from '@/lib/songbook/piano'
 import { runRows, type SegStyle } from '@/lib/songbook/print-text'
 
 type PublicChordSheetProps = {
@@ -10,6 +12,8 @@ type PublicChordSheetProps = {
   readonly capo: number
   readonly showChords: boolean
   readonly showPronunciation: boolean
+  /** The song's piano voicings, for how to play a hovered chord. */
+  readonly voicings?: PianoVoicings
 }
 
 const SEG_CLASS: Record<SegStyle, string> = {
@@ -20,7 +24,8 @@ const SEG_CLASS: Record<SegStyle, string> = {
 }
 
 /**
- * The lyrics with chords over their syllables, read-only, laid out as the
+ * The lyrics with chords over their syllables, read-only — hover or tap a
+ * chord to see how to play it — laid out as the
  * print is: monospace, chords spread so they never touch, a section's label
  * before the line it starts.
  */
@@ -29,6 +34,7 @@ export function PublicChordSheet({
   capo,
   showChords,
   showPronunciation,
+  voicings,
 }: PublicChordSheetProps): ReactElement {
   if (sheet.lines.length === 0) {
     return (
@@ -77,14 +83,26 @@ export function PublicChordSheet({
                       : undefined
                   }
                 >
-                  {row.segs.map((seg, segIndex) => (
-                    <span
-                      key={segIndex}
-                      className={seg.style ? SEG_CLASS[seg.style] : undefined}
-                    >
-                      {seg.text}
-                    </span>
-                  ))}
+                  {row.segs.map((seg, segIndex) => {
+                    return seg.style === 'chord' ? (
+                      <ChordHover
+                        key={segIndex}
+                        name={concertChord({ name: seg.text, capo })}
+                        capo={capo}
+                        voicings={voicings}
+                        className={SEG_CLASS.chord}
+                      >
+                        {seg.text}
+                      </ChordHover>
+                    ) : (
+                      <span
+                        key={segIndex}
+                        className={seg.style ? SEG_CLASS[seg.style] : undefined}
+                      >
+                        {seg.text}
+                      </span>
+                    )
+                  })}
                 </div>
               ))
             )}

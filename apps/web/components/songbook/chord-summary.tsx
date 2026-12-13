@@ -8,6 +8,7 @@ import { detectKey } from '@/lib/songbook/key'
 import type { LyricSheet } from '@/lib/songbook/lyrics'
 
 import { CapoDialog } from './capo-dialog'
+import { ChordHover } from './chord-hover'
 
 interface ChordSummaryProps {
   sheet: LyricSheet
@@ -62,14 +63,16 @@ export function ChordSummary({
         <div className="group col-span-full grid grid-cols-subgrid items-center">
           <span className="text-xs text-muted-foreground">Chords</span>
           {chords.map((name) => (
-            <span
+            <ChordHover
               key={name}
-              className={`font-bold ${
+              name={name}
+              capo={0}
+              className={`justify-self-start font-bold ${
                 isCapoOn ? 'text-muted-foreground' : 'text-chord'
               }`}
             >
               {name}
-            </span>
+            </ChordHover>
           ))}
           {shownCapo ? <span /> : changeButton}
         </div>
@@ -95,14 +98,16 @@ export function ChordSummary({
               Capo {shownCapo}
             </button>
             {chords.map((name) => (
-              <span
+              <ChordHover
                 key={name}
-                className={`font-bold ${
+                name={name}
+                capo={shownCapo}
+                className={`justify-self-start font-bold ${
                   isCapoOn ? 'text-chord' : 'text-muted-foreground'
                 }`}
               >
                 {capoShape({ name, capo: shownCapo })}
-              </span>
+              </ChordHover>
             ))}
             {changeButton}
           </div>

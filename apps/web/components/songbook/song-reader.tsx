@@ -194,6 +194,7 @@ export function SongReader({ song }: SongReaderProps): ReactElement {
               capo={capo ?? 0}
               showChords={showChords}
               showPronunciation={showPronunciation}
+              voicings={voicings}
             />
           )}
         </section>
