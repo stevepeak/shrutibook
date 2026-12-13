@@ -140,17 +140,25 @@ If they change anything, show the table again.
 
 For each fan, in order:
 
-1. `start_chat` with the account and `phoneNumber` (or `username` for
-   Instagram), **without** `messageText`.
-   - It returns a `chatID` → `send_message` with the attachment
-     (`uploadID`) and the message as its caption. One bubble.
-   - It fails with **"A message is required to start this chat"** (no
-     chat yet) → call `start_chat` again with `messageText` set to the
-     message, then `send_message` with just the attachment. Two bubbles,
-     text first.
-2. As soon as the send succeeds, call `mark_fan_messaged` with the fan's
+Always send **two messages: the text first, then the flyer on its own.**
+Never put the text in the image's caption. iMessage through Beeper drops the
+caption, so the fan gets the flyer with no words.
+
+1. Open the chat:
+   - **Phone:** `start_chat` with the account and `phoneNumber`, **without**
+     `messageText`. If it returns a `chatID`, `send_message` the text. If
+     it fails with **"A message is required to start this chat"** (no chat
+     yet), call `start_chat` again with `messageText` set to the message.
+     That sends the text.
+   - **Instagram:** `search_contacts` on the Instagram account with the
+     bare handle (`trails_within`, not `@trails_within`, which finds
+     nothing). Check the name matches the fan, then use `search_chats` for
+     an existing chat or `start_chat` with the contact's `userID`, and
+     `send_message` the text.
+2. `send_message` with only the attachment (`uploadID`).
+3. As soon as both are sent, call `mark_fan_messaged` with the fan's
    `id`.
-3. Wait a few seconds before the next fan, so carriers don't flag it as
+4. Wait a few seconds before the next fan, so carriers don't flag it as
    spam.
 
 Every message goes to one fan. Never put fans in a group chat, which shows
