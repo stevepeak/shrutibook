@@ -296,11 +296,11 @@ export function getAuth(db: DB = getDb()) {
       autoSignInAfterVerification: true,
     },
     emailAndPassword: {
-      // TODO: decide whether email/password stays on and whether sign-up is
-      // open (`disableSignUp`).
+      // Sign-up is closed: only existing accounts can sign in.
       // TODO: email OTP and magic-link sign-in are available as Better Auth
       // plugins — not enabled; owner decision.
       enabled: true,
+      disableSignUp: true,
       // Without this anyone can sign up as an address they don't own.
       requireEmailVerification: true,
       // TODO: reset-link lifetime — Better Auth's default is 1 hour.
@@ -329,8 +329,8 @@ export function getAuth(db: DB = getDb()) {
             google: {
               clientId: google.clientId,
               clientSecret: google.clientSecret,
-              // TODO: decide whether Google may create new accounts
-              // (`disableSignUp: true` restricts it to existing users).
+              // Sign-up is closed: Google signs in existing users only.
+              disableSignUp: true,
               prompt: 'select_account' as const,
             },
           }

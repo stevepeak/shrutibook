@@ -4,6 +4,10 @@ import { SKILL_FILES } from './skills.generated'
 export type Skill = {
   /** The frontmatter `name`, e.g. `flyer-director`. */
   name: string
+  /** The body's `# Heading`, e.g. `Flyer Director`. */
+  title: string
+  /** Its MCP prompt (a slash command in Claude Code), e.g. `flyer_director`. */
+  promptName: string
   /** When to use it, from the frontmatter. */
   description: string
   /** The instructions: everything after the frontmatter. */
@@ -21,10 +25,16 @@ export function parseSkill(markdown: string): Skill {
     if (!line?.[1]) throw new Error(`SKILL.md frontmatter needs "${key}"`)
     return line[1].trim()
   }
+  const name = field('name')
+  const body = match[2].trim()
+  const heading = /^# (.+)$/m.exec(body)?.[1]?.trim()
+  if (!heading) throw new Error('SKILL.md body needs a "# Title" heading')
   return {
-    name: field('name'),
+    name,
+    title: heading,
+    promptName: name.replaceAll('-', '_'),
     description: field('description'),
-    body: match[2].trim(),
+    body,
   }
 }
 

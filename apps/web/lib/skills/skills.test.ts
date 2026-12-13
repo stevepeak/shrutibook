@@ -24,6 +24,7 @@ describe('skills', () => {
     for (const [folder, markdown] of Object.entries(SKILL_FILES)) {
       const skill = parseSkill(markdown)
       expect(skill.name).toBe(folder)
+      expect(skill.body).toStartWith(`# ${skill.title}`)
       expect(skill.description.length).toBeGreaterThan(20)
       expect(skill.body.length).toBeGreaterThan(100)
     }

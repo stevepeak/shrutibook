@@ -15,6 +15,7 @@ import {
   Moon,
   Music,
   Search,
+  Sparkles,
   Sun,
 } from 'lucide-react'
 import { useTheme } from 'next-themes'
@@ -458,6 +459,18 @@ export function CommandPalette({
               >
                 <Guitar className="h-4 w-4 text-gray-500" aria-hidden="true" />
                 Chord finder
+              </Command.Item>
+              <Command.Item
+                value="skills"
+                keywords={['claude', 'flyer', 'prompt', 'ai', 'mcp']}
+                onSelect={() => run(() => router.push('/skills'))}
+                className={itemClass}
+              >
+                <Sparkles
+                  className="h-4 w-4 text-gray-500"
+                  aria-hidden="true"
+                />
+                Skills
               </Command.Item>
             </Command.Group>
 

@@ -75,11 +75,20 @@ Artists are the musicians in your contacts: create_artist adds one with their bi
 
 Fans are the people to tell about new events — your distribution list, each with an email and/or phone and optional links. list_fans reads it; create_fan, update_fan and delete_fan maintain it. After messaging a fan, call mark_fan_messaged so list_fans shows when they last heard from you.
 
-The brand kit is how the band's flyers and posts should look and sound: get_brand_kit returns its style guide (Markdown: looks, voice, what every flyer includes, what to avoid), Google Fonts, colours, and logos and design elements with download links. Follow the style guide whenever you make anything for the band. For a flyer, use the flyer_director prompt — or call get_flyer_director for its instructions — which also uses get_event's publicUrl for the QR code.`
+The brand kit is how the band's flyers and posts should look and sound: get_brand_kit returns its style guide (Markdown: looks, voice, what every flyer includes, what to avoid), Google Fonts, colours, and logos and design elements with download links. Follow the style guide whenever you make anything for the band. For a flyer, use the flyer_director prompt — or call get_skill for its instructions — which also uses get_event's publicUrl for the QR code.
+
+Skills are step-by-step instructions for bigger jobs, e.g. flyer-director (design an event's flyers) and flyer-sender (text a flyer to the fans). Each is also an MCP prompt; get_skill lists them, and get_skill with a name returns one to follow.`
 
 /** The part of the app a tool works on; groups the list on Settings → MCP. */
 export type McpToolDomain =
-  'account' | 'songs' | 'instruments' | 'events' | 'artists' | 'fans' | 'brand'
+  | 'account'
+  | 'songs'
+  | 'instruments'
+  | 'events'
+  | 'artists'
+  | 'fans'
+  | 'brand'
+  | 'skills'
 
 type ToolMeta = {
   domain: McpToolDomain
@@ -338,11 +347,11 @@ export const APP_MCP_TOOLS = {
     description: 'Adds a colour to the brand kit, as #rrggbb.',
     readOnly: false,
   },
-  get_flyer_director: {
-    domain: 'brand',
-    title: 'Flyer Director instructions',
+  get_skill: {
+    domain: 'skills',
+    title: 'Read a skill',
     description:
-      "How to design the band's event flyers as a Claude Design canvas — a printable 8.5 × 11 page and a social-media version, from the event's details and the brand kit — and write and send the posts. Call it before making a flyer, then follow it. (Clients with MCP prompts can use the flyer_director prompt instead.)",
+      "Step-by-step instructions for a bigger job, e.g. flyer-director (design an event's flyers from the brand kit) or flyer-sender (text a flyer to the fans). Without a name, lists every skill and when to use it; with one, returns its instructions — call it before starting that job, then follow them. (Clients with MCP prompts can use the skill's prompt instead.)",
     readOnly: true,
   },
 } satisfies Record<string, ToolMeta>
@@ -581,8 +590,6 @@ const r2BrandFiles: BrandFiles = {
     return resourceUrl(`${url}?token=${encodeURIComponent(token)}`)
   },
 }
-
-const flyerDirector = SKILLS.find((skill) => skill.name === 'flyer-director')
 
 function registerTools(args: {
   server: McpServer
@@ -967,9 +974,32 @@ function registerTools(args: {
     ({ hex }) => caller.brand.addColor({ hex }),
   )
 
-  tool('get_flyer_director', {}, () => {
-    return Promise.resolve({ instructions: flyerDirector?.body ?? null })
-  })
+  tool(
+    'get_skill',
+    {
+      name: z
+        .string()
+        .optional()
+        .describe('The skill, e.g. "flyer-director". Leave out to list them.'),
+    },
+    ({ name }) => {
+      if (name === undefined) {
+        return Promise.resolve({
+          skills: SKILLS.map(({ name, description }) => ({
+            name,
+            description,
+          })),
+        })
+      }
+      const skill = SKILLS.find((s) => s.name === name)
+      if (!skill) {
+        throw new Error(
+          `No skill "${name}". Skills: ${SKILLS.map((s) => s.name).join(', ')}.`,
+        )
+      }
+      return Promise.resolve({ name: skill.name, instructions: skill.body })
+    },
+  )
 }
 
 /**
@@ -977,31 +1007,34 @@ function registerTools(args: {
  * slash commands), picking one starts a conversation with its instructions.
  */
 function registerPrompts(server: McpServer): void {
-  if (!flyerDirector) return
-  server.registerPrompt(
-    'flyer_director',
-    {
-      title: 'Flyer Director',
-      description: flyerDirector.description,
-      argsSchema: {
-        event: z
-          .string()
-          .optional()
-          .describe('Which event, by name or id. Leave out to choose one.'),
-      },
-    },
-    ({ event }) => ({
-      messages: [
-        {
-          role: 'user',
-          content: {
-            type: 'text',
-            text: `${flyerDirector.body}\n\n---\n\nFollow the instructions above to make flyers for ${event ? `the event "${event}"` : 'one of our upcoming events — list them and ask which'}.`,
-          },
+  for (const skill of SKILLS) {
+    server.registerPrompt(
+      skill.promptName,
+      {
+        title: skill.title,
+        description: skill.description,
+        argsSchema: {
+          request: z
+            .string()
+            .optional()
+            .describe(
+              'What you want, e.g. which event. Leave out to be asked.',
+            ),
         },
-      ],
-    }),
-  )
+      },
+      ({ request }) => ({
+        messages: [
+          {
+            role: 'user',
+            content: {
+              type: 'text',
+              text: `${skill.body}\n\n---\n\nFollow the instructions above. ${request ? `My request: ${request}` : 'Ask me what I need first.'}`,
+            },
+          },
+        ],
+      }),
+    )
+  }
 }
 
 /** Build the MCP server for one caller. Exported for tests. */

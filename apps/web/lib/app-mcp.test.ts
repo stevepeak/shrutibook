@@ -467,20 +467,29 @@ describe('app MCP', () => {
     expect(event.publicUrl).toContain('ada-band.')
   })
 
-  test('serves the Flyer Director as a prompt and a tool', async () => {
+  test('serves every skill as a prompt and through get_skill', async () => {
     const { call, client } = await connect()
     const { prompts } = await client.listPrompts()
-    expect(prompts.map((p) => p.name)).toContain('flyer_director')
+    const names = prompts.map((p) => p.name)
+    expect(names).toContain('flyer_director')
+    expect(names).toContain('flyer_sender')
     const prompt = await client.getPrompt({
       name: 'flyer_director',
-      arguments: { event: 'Kirtan under the stars' },
+      arguments: { request: 'Kirtan under the stars' },
     })
     const [message] = prompt.messages
     expect(message?.content).toMatchObject({ type: 'text' })
     const text = message?.content.type === 'text' ? message.content.text : ''
     expect(text).toContain('# Flyer Director')
-    expect(text).toContain('"Kirtan under the stars"')
-    const tool = (await call('get_flyer_director')) as { instructions: string }
-    expect(tool.instructions).toStartWith('# Flyer Director')
+    expect(text).toContain('Kirtan under the stars')
+
+    const list = (await call('get_skill')) as {
+      skills: { name: string }[]
+    }
+    expect(list.skills.map((s) => s.name)).toContain('flyer-sender')
+    const tool = (await call('get_skill', { name: 'flyer-sender' })) as {
+      instructions: string
+    }
+    expect(tool.instructions).toStartWith('# Flyer Sender')
   })
 })

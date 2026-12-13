@@ -6,6 +6,7 @@ import {
   Palette,
   Music,
   Piano,
+  Sparkles,
   UserRound,
   Users,
   Wrench,
@@ -36,6 +37,7 @@ const DOMAINS: {
   { domain: 'artists', label: 'Artists', icon: MicVocal },
   { domain: 'fans', label: 'Fans', icon: Users },
   { domain: 'brand', label: 'Brand kit', icon: Palette },
+  { domain: 'skills', label: 'Skills', icon: Sparkles },
 ]
 
 /** What an assistant can do once connected — straight from the MCP server. */

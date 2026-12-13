@@ -6,6 +6,7 @@ import {
   Guitar,
   Menu,
   Search,
+  Sparkles,
   X,
 } from 'lucide-react'
 import Link from 'next/link'
@@ -210,6 +211,12 @@ export function AppShell({
             setMobileOpen(false)
             setIsChordFinderOpen(true)
           }}
+          collapsed={isCollapsed}
+        />
+        <NavLink
+          item={{ href: '/skills', label: 'Skills', icon: Sparkles }}
+          active={isActive(pathname, '/skills')}
+          onNavigate={() => setMobileOpen(false)}
           collapsed={isCollapsed}
         />
       </nav>

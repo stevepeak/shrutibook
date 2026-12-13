@@ -16,8 +16,6 @@ import {
 // Inlined by Next at build time, so the demo button is stripped from prod.
 const IS_DEV = process.env.NODE_ENV === 'development'
 
-type AuthMode = 'signin' | 'signup'
-
 interface AuthCardProps {
   /** Show "Continue with Google" — only when the provider is configured. */
   googleEnabled?: boolean
@@ -37,12 +35,8 @@ export function AuthCard({
   callbackURL = '/',
   turnstileSiteKey = null,
 }: AuthCardProps) {
-  const [mode, setMode] = useState<AuthMode>('signin')
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
-  const [name, setName] = useState('')
-  // Someone accepting an invite joins that band instead of starting one.
-  const startsBand = !callbackURL.startsWith('/invite/')
   const [isLoading, setIsLoading] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [success, setSuccess] = useState<string | null>(null)
@@ -58,43 +52,19 @@ export function AuthCard({
     setError(null)
     setSuccess(null)
 
-    if (mode === 'signup') {
-      const { error } = await authClient.signUp.email({
-        email,
-        password,
-        name,
-        // Their band ("{Name}'s band") is made after the email is confirmed
-        // (there's no session before then), in onboarding.
-        callbackURL: verifyEmailCallback(
-          startsBand ? '/onboarding' : callbackURL,
-        ),
-        ...captchaFetchOptions(captchaToken),
-      })
-      if (error) {
-        setError(error.message || 'Failed to sign up')
-      } else {
-        setSuccess(
-          `Almost done — we sent a confirmation link to ${email}. Open it to finish signing up.`,
-        )
-        setEmail('')
-        setPassword('')
-        setName('')
-      }
-    } else {
-      const { error } = await authClient.signIn.email({
-        email,
-        password,
-        callbackURL: verifyEmailCallback(callbackURL),
-        ...captchaFetchOptions(captchaToken),
-      })
-      if (error?.code === 'EMAIL_NOT_VERIFIED') {
-        // The server has just sent a fresh link (`sendOnSignIn`).
-        setError(
-          `Confirm your email first — we sent a new link to ${email}. Check your inbox.`,
-        )
-      } else if (error) {
-        setError(error.message || 'Failed to sign in')
-      }
+    const { error } = await authClient.signIn.email({
+      email,
+      password,
+      callbackURL: verifyEmailCallback(callbackURL),
+      ...captchaFetchOptions(captchaToken),
+    })
+    if (error?.code === 'EMAIL_NOT_VERIFIED') {
+      // The server has just sent a fresh link (`sendOnSignIn`).
+      setError(
+        `Confirm your email first — we sent a new link to ${email}. Check your inbox.`,
+      )
+    } else if (error) {
+      setError(error.message || 'Failed to sign in')
     }
 
     // Tokens are single-use, whatever the outcome.
@@ -190,70 +160,46 @@ export function AuthCard({
 
   return (
     <div className="w-full max-w-sm rounded-lg border border-gray-200 bg-white p-6 shadow-sm">
-      <h2 className="mb-4 text-xl font-semibold text-gray-900">
-        {mode === 'signin' ? 'Sign In' : 'Sign Up'}
-      </h2>
+      <h2 className="mb-4 text-xl font-semibold text-gray-900">Sign In</h2>
 
-      {mode === 'signin' && (
-        <>
-          {IS_DEV && (
-            <button
-              type="button"
-              onClick={handleDemoSignIn}
-              disabled={isLoading}
-              className="mb-3 w-full rounded-md border border-dashed border-amber-400 bg-amber-50 px-4 py-2 text-sm font-medium text-amber-900 hover:bg-amber-100 disabled:opacity-50"
-            >
-              Dev: sign in as {DEMO_USER.email}
-            </button>
-          )}
+      <>
+        {IS_DEV && (
           <button
             type="button"
-            onClick={handlePasskeySignIn}
+            onClick={handleDemoSignIn}
+            disabled={isLoading}
+            className="mb-3 w-full rounded-md border border-dashed border-amber-400 bg-amber-50 px-4 py-2 text-sm font-medium text-amber-900 hover:bg-amber-100 disabled:opacity-50"
+          >
+            Dev: sign in as {DEMO_USER.email}
+          </button>
+        )}
+        <button
+          type="button"
+          onClick={handlePasskeySignIn}
+          disabled={isLoading}
+          className="mb-3 flex w-full items-center justify-center gap-2 rounded-md border border-gray-300 bg-white px-4 py-2 text-sm font-medium text-gray-800 hover:bg-gray-50 disabled:opacity-50"
+        >
+          <Fingerprint className="h-4 w-4" aria-hidden="true" />
+          Sign in with passkey
+        </button>
+        {googleEnabled && (
+          <button
+            type="button"
+            onClick={handleGoogleSignIn}
             disabled={isLoading}
             className="mb-3 flex w-full items-center justify-center gap-2 rounded-md border border-gray-300 bg-white px-4 py-2 text-sm font-medium text-gray-800 hover:bg-gray-50 disabled:opacity-50"
           >
-            <Fingerprint className="h-4 w-4" aria-hidden="true" />
-            Sign in with passkey
+            Continue with Google
           </button>
-          {googleEnabled && (
-            <button
-              type="button"
-              onClick={handleGoogleSignIn}
-              disabled={isLoading}
-              className="mb-3 flex w-full items-center justify-center gap-2 rounded-md border border-gray-300 bg-white px-4 py-2 text-sm font-medium text-gray-800 hover:bg-gray-50 disabled:opacity-50"
-            >
-              Continue with Google
-            </button>
-          )}
-          <div className="mb-3 flex items-center gap-2 text-xs text-gray-400">
-            <div className="h-px flex-1 bg-gray-200" />
-            <span>or</span>
-            <div className="h-px flex-1 bg-gray-200" />
-          </div>
-        </>
-      )}
+        )}
+        <div className="mb-3 flex items-center gap-2 text-xs text-gray-400">
+          <div className="h-px flex-1 bg-gray-200" />
+          <span>or</span>
+          <div className="h-px flex-1 bg-gray-200" />
+        </div>
+      </>
 
       <form onSubmit={handleSubmit} className="flex flex-col gap-4">
-        {mode === 'signup' && (
-          <div>
-            <label
-              htmlFor="name"
-              className="mb-1 block text-sm font-medium text-gray-700"
-            >
-              Name
-            </label>
-            <input
-              id="name"
-              type="text"
-              value={name}
-              onChange={(e) => setName(e.target.value)}
-              required
-              className="w-full rounded-md border border-gray-300 px-3 py-2 text-sm focus:border-blue-500 focus:ring-1 focus:ring-blue-500 focus:outline-none"
-              placeholder="Your name"
-            />
-          </div>
-        )}
-
         <div>
           <label
             htmlFor="email"
@@ -267,7 +213,7 @@ export function AuthCard({
             value={email}
             onChange={(e) => setEmail(e.target.value)}
             required
-            autoComplete={mode === 'signin' ? 'username webauthn' : 'username'}
+            autoComplete="username webauthn"
             className="w-full rounded-md border border-gray-300 px-3 py-2 text-sm focus:border-blue-500 focus:ring-1 focus:ring-blue-500 focus:outline-none"
             placeholder="you@example.com"
           />
@@ -286,21 +232,17 @@ export function AuthCard({
             value={password}
             onChange={(e) => setPassword(e.target.value)}
             required
-            // Only enforced on sign-up so the seeded demo account (admin) can sign in.
-            minLength={mode === 'signup' ? 8 : undefined}
             className="w-full rounded-md border border-gray-300 px-3 py-2 text-sm focus:border-blue-500 focus:ring-1 focus:ring-blue-500 focus:outline-none"
             placeholder="••••••••"
           />
         </div>
 
-        {mode === 'signin' && (
-          <Link
-            href="/forgot-password"
-            className="-mt-2 self-end text-sm font-medium text-blue-600 hover:text-blue-500"
-          >
-            Forgot password?
-          </Link>
-        )}
+        <Link
+          href="/forgot-password"
+          className="-mt-2 self-end text-sm font-medium text-blue-600 hover:text-blue-500"
+        >
+          Forgot password?
+        </Link>
 
         {turnstileSiteKey && (
           <Turnstile
@@ -327,35 +269,9 @@ export function AuthCard({
           disabled={isLoading || awaitingCaptcha}
           className="w-full rounded-md bg-blue-600 px-4 py-2 text-sm font-medium text-white hover:bg-blue-700 disabled:bg-gray-400"
         >
-          {isLoading ? 'Loading...' : mode === 'signin' ? 'Sign In' : 'Sign Up'}
+          {isLoading ? 'Loading...' : 'Sign In'}
         </button>
       </form>
-
-      <p className="mt-4 text-center text-sm text-gray-600">
-        {mode === 'signin' ? (
-          <>
-            Don&apos;t have an account?{' '}
-            <button
-              type="button"
-              onClick={() => setMode('signup')}
-              className="font-medium text-blue-600 hover:text-blue-500"
-            >
-              Sign up
-            </button>
-          </>
-        ) : (
-          <>
-            Already have an account?{' '}
-            <button
-              type="button"
-              onClick={() => setMode('signin')}
-              className="font-medium text-blue-600 hover:text-blue-500"
-            >
-              Sign in
-            </button>
-          </>
-        )}
-      </p>
     </div>
   )
 }

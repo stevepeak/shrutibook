@@ -69,9 +69,9 @@ export function FlyerGuidePanel({
             <CopyButton value={request} label="Copy the request" />
           </div>
           <p className="mt-1.5 text-xs">
-            In Claude Code, the <code>flyer_director</code> slash command does
-            the same. Claude shows you every flyer and asks before it texts or
-            posts anything.
+            In Claude Code, the <code>flyer_director</code> prompt does the
+            same. Claude shows you every flyer and asks before it texts or posts
+            anything.
           </p>
         </FlyerGuideStep>
       </ol>
