@@ -6,6 +6,7 @@ import { optionalText, optionalUrl } from './fields'
 import { findBandByHandle } from './band'
 import { bandHandleSchema } from './band-handle'
 import { bandProcedure, publicProcedure, router } from './trpc'
+import { songArtistNames } from './song-artists'
 
 const regularEventFields = z.object({
   name: z.string().trim().min(1).max(200),
@@ -64,7 +65,7 @@ export const siteRouter = router({
         .select({
           id: schema.song.id,
           title: schema.song.title,
-          artist: schema.song.artist,
+          artist: songArtistNames,
           key: schema.song.key,
           type: schema.song.type,
           youtubeUrl: schema.song.youtubeUrl,

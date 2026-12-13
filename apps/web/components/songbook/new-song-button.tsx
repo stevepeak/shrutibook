@@ -38,7 +38,6 @@ export function NewSongButton() {
         onClick={() => {
           return createSong.mutate({
             title: 'Untitled',
-            artist: null,
             key: null,
             capo: null,
             meaning: null,

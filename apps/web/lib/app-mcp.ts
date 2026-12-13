@@ -8,6 +8,7 @@ import {
   fanPatchFields,
   MAX_EVENT_ARTISTS,
   MAX_EVENT_SONGS,
+  MAX_SONG_ARTISTS,
   sampleLabelSchema,
   type SessionUser,
   songFields,
@@ -71,7 +72,7 @@ Chords and key are at concert pitch — what the song sounds like. capo is the f
 
 Samples are recorded sounds on an instrument: a note (e.g. C4), a chord (e.g. Am) or a named riff. To add one, call create_sample, then upload a WAV file to the URL it returns, e.g. curl --fail -T sample.wav '<uploadUrl>'.
 
-Artists are the musicians in your contacts: create_artist adds one with their bio and links, update_artist edits one and delete_artist removes one. Events are gatherings with an ordered song list and the artists playing; create_event adds one, update_event sets an event's details, its songs (with a note each, e.g. who leads) and its artists, and delete_event removes it.
+Artists are the musicians in your contacts, and who songs are by: a song's artists (create_song and update_song take them by name) link to them. create_artist adds one with their bio and links, update_artist edits one and delete_artist removes one. Events are gatherings with an ordered song list and the artists playing; create_event adds one, update_event sets an event's details, its songs (with a note each, e.g. who leads) and its artists, and delete_event removes it.
 
 Fans are the people to tell about new events — your distribution list, each with an email and/or phone and optional links. list_fans reads it; create_fan, update_fan and delete_fan maintain it. After messaging a fan, call mark_fan_messaged so list_fans shows when they last heard from you.
 
@@ -564,8 +565,46 @@ const songIdInput = { id: z.string().describe('The song id, from list_songs.') }
 
 /** Song fields as a tool takes them: lyrics as text, every field optional. */
 const songToolFields = {
-  ...songPatchFields.omit({ lyrics: true, pianoVoicings: true }).shape,
+  ...songPatchFields.omit({
+    artistIds: true,
+    lyrics: true,
+    pianoVoicings: true,
+  }).shape,
+  artists: z
+    .array(z.string().trim().min(1).max(200))
+    .max(MAX_SONG_ARTISTS)
+    .optional()
+    .describe(
+      'Who the song is by, by name, in credit order; replaces the list (an empty list clears it). A name not yet among your artists (list_artists) is added as one.',
+    ),
   lyrics: z.string().max(200_000).optional().describe(LYRICS_HELP),
+}
+
+/**
+ * The band's artists with these names (ignoring case), in order, adding any
+ * not there yet: assistants credit a song by name, the app by artist.
+ */
+async function artistIdsByName(args: {
+  caller: Caller
+  names: string[]
+}): Promise<string[]> {
+  const known = new Map(
+    (await args.caller.artists.list()).map((artist) => [
+      artist.name.trim().toLowerCase(),
+      artist.id,
+    ]),
+  )
+  const ids: string[] = []
+  for (const name of args.names) {
+    const key = name.toLowerCase()
+    let id = known.get(key)
+    if (!id) {
+      id = (await args.caller.artists.create({ name })).id
+      known.set(key, id)
+    }
+    ids.push(id)
+  }
+  return ids
 }
 
 /**
@@ -625,17 +664,17 @@ function registerTools(args: {
         .optional()
         .describe(VOICINGS_HELP),
     },
-    async ({ lyrics, pianoVoicings, ...fields }) => {
+    async ({ artists, lyrics, pianoVoicings, ...fields }) => {
       const parsed = lyricsFromText({
         text: lyrics,
         previous: null,
         beatsPerBar: fields.beatsPerBar ?? DEFAULT_BEATS_PER_BAR,
       })
       const { id } = await caller.songs.create({
-        artist: null,
         capo: null,
         meaning: null,
         ...fields,
+        artistIds: await artistIdsByName({ caller, names: artists ?? [] }),
         // The key follows the chords, when there are any.
         key:
           (parsed?.sheet && detectKey({ sheet: parsed.sheet })) ??
@@ -660,7 +699,7 @@ function registerTools(args: {
           `${VOICINGS_HELP} Merged into the saved ones; null clears a chord's.`,
         ),
     },
-    async ({ id, lyrics, pianoVoicings, ...fields }) => {
+    async ({ id, artists, lyrics, pianoVoicings, ...fields }) => {
       const current =
         lyrics === undefined && pianoVoicings === undefined
           ? null
@@ -684,6 +723,9 @@ function registerTools(args: {
       await caller.songs.patch({
         id,
         ...fields,
+        ...(artists && {
+          artistIds: await artistIdsByName({ caller, names: artists }),
+        }),
         ...(parsed && {
           lyrics: parsed.sheet,
           // The key follows the chords, when there are any.

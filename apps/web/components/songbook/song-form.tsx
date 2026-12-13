@@ -20,6 +20,7 @@ import { emptySheet, type LyricSheet, sheetToSave } from '@/lib/songbook/lyrics'
 import { type PianoVoicings, transposeVoicings } from '@/lib/songbook/piano'
 import { trpc } from '@/lib/trpc'
 
+import { ArtistPicker } from './artist-picker'
 import { ChangeList } from './change-list'
 import { ChordSummary } from './chord-summary'
 import { type LinkField, ListenLinks, ListenPlayer } from './listen-links'
@@ -77,7 +78,8 @@ function snapshot(args: {
 /** A song as stored; fields the form doesn't edit are kept as they were. */
 export type SongFormValues = {
   title: string
-  artist: string | null
+  /** Who it's by, in credit order. */
+  artistIds: string[]
   key: string | null
   /** 0 is "no capo" chosen; `null` is never picked (one is suggested). */
   capo: number | null
@@ -111,6 +113,8 @@ export function SongForm({ songId, initial, onModeChange }: SongFormProps) {
   // Opened from an event: the back link returns to it.
   const { event } = useSongEvent({ songId })
   const utils = trpc.useUtils()
+  const artists = trpc.artists.list.useQuery()
+  const artistName = new Map(artists.data?.map((a) => [a.id, a.name]))
   // Every edit on the page can be undone with Cmd+Z, as one history.
   const {
     state: doc,
@@ -136,6 +140,12 @@ export function SongForm({ songId, initial, onModeChange }: SongFormProps) {
     }),
     [doc.values, meaning, lyrics],
   )
+  // For printing: who it's by, as the song list shows it.
+  const artistNames =
+    values.artistIds
+      .map((id) => artistName.get(id))
+      .filter((name) => name !== undefined)
+      .join(', ') || null
   // contentEditable is uncontrolled: React renders the starting title once and
   // the DOM owns the text after that.
   const [initialTitle] = useState(values.title)
@@ -369,20 +379,27 @@ export function SongForm({ songId, initial, onModeChange }: SongFormProps) {
         >
           {initialTitle}
         </h1>
-        <p className="-mt-2 text-muted-foreground">
-          By{' '}
-          {/* TODO: open a picker over the artist catalog and set `artist`. */}
-          <button
-            type="button"
-            className={
-              values.artist
-                ? 'text-foreground'
-                : 'underline decoration-dashed underline-offset-4 hover:text-foreground'
-            }
-          >
-            {values.artist ?? 'Choose artist'}
-          </button>
-        </p>
+        <div className="-mt-2 flex items-center gap-1 text-muted-foreground">
+          By
+          <ArtistPicker
+            artistIds={values.artistIds}
+            library={artists.data ?? []}
+            isLibraryEmpty={artists.data ? artists.data.length === 0 : null}
+            onAdd={({ artistId, name }) => {
+              set(
+                { artistIds: [...values.artistIds, artistId] },
+                { label: `Credited ${name}` },
+              )
+            }}
+            onRemove={({ artistId, name }) => {
+              set(
+                { artistIds: values.artistIds.filter((id) => id !== artistId) },
+                { label: `Removed ${name}` },
+              )
+            }}
+            emptyHint="to credit them on this song."
+          />
+        </div>
         <div className="flex flex-wrap items-center gap-2">
           <span className="rounded-full bg-muted px-2.5 py-0.5 font-mono text-xs text-muted-foreground">
             Key <span className="text-foreground">{values.key ?? '—'}</span>
@@ -509,7 +526,7 @@ export function SongForm({ songId, initial, onModeChange }: SongFormProps) {
       {isPrinting ? (
         <PrintSongDialog
           songId={songId}
-          song={{ ...values, lyrics }}
+          song={{ ...values, artist: artistNames, lyrics }}
           capo={values.capo}
           onClose={() => setIsPrinting(false)}
         />

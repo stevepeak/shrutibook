@@ -58,7 +58,7 @@ How to research:
 4. If you find words but no chords, save the words without chords. Never invent chords you did not find; you may add well-known chords only for traditional mantras you are sure of. If you find nothing at all, save what the video told you.
 
 How to save:
-- Call get_song first, then update_song once with everything you found: title, artist, lyrics, meaning, and capo, bpm or beatsPerBar only when a source gives them. Leave key out: it is worked out from the chords.
+- Call get_song first, then update_song once with everything you found: title, artists (by name), lyrics, meaning, and capo, bpm or beatsPerBar only when a source gives them. Leave key out: it is worked out from the chords.
 - Lyrics are ChordPro-style text. Chords go in brackets right before the syllable they fall on: "[G]Om namah [C]shivaya". A chord sheet that puts chord names on a line above the lyric must be converted: put each chord before the letter it sat above. "{section: Chorus}" goes on its own line before the line it starts. Write a repeated chorus out once, and use "{comment: x2}" after a line for repeats instead of writing "(x2)". Sanskrit and other non-English lines may get "{pron: ...}" on their own line after the line.
 - Chords and key are at concert pitch. If a sheet gives "Capo 3" with shapes like G C D, move every chord up 3 semitones (Bb Eb F) and set capo to 3.
 - meaning is Markdown, a few sentences: what the words mean or where the song comes from, and a "Sources" list of the pages you used as Markdown links.

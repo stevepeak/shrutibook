@@ -39,7 +39,6 @@ async function setup() {
 function songInput(title: string) {
   return {
     title,
-    artist: '',
     key: 'G',
     capo: 2,
     meaning: null,
@@ -107,8 +106,10 @@ describe('songs', () => {
       'Om Namah Shivaya',
     ])
 
-    // An empty box is stored as "not set".
-    expect((await asAda.songs.get({ id })).artist).toBeNull()
+    expect(await asAda.songs.get({ id })).toMatchObject({
+      artist: null,
+      artistIds: [],
+    })
 
     await asAda.songs.update({ ...songInput('Om Namah'), id, capo: 0 })
     const updated = await asAda.songs.get({ id })
@@ -595,6 +596,38 @@ describe('artists', () => {
     await expect(
       asBob.events.update({ id: bobEvent.id, artistIds: [ravi.id] }),
     ).rejects.toThrow('NOT_FOUND')
+    const bobSong = await asBob.songs.create(songInput('Bob song'))
+    await expect(
+      asBob.songs.patch({ id: bobSong.id, artistIds: [ravi.id] }),
+    ).rejects.toThrow('NOT_FOUND')
+  })
+
+  test('credits songs to artists, in order', async () => {
+    const { asAda } = await setup()
+    const kd = await asAda.artists.create({ name: 'Krishna Das' })
+    const ravi = await asAda.artists.create({ name: 'Ravi' })
+    const { id } = await asAda.songs.create({
+      ...songInput('Govinda'),
+      artistIds: [ravi.id, kd.id],
+    })
+    expect(await asAda.songs.get({ id })).toMatchObject({
+      artist: 'Ravi, Krishna Das',
+      artistIds: [ravi.id, kd.id],
+    })
+    expect((await asAda.songs.list())[0]).toMatchObject({
+      artist: 'Ravi, Krishna Das',
+    })
+
+    // A patch without artistIds keeps them; an empty list clears them.
+    await asAda.songs.patch({ id, capo: 3 })
+    expect((await asAda.songs.get({ id })).artistIds).toEqual([ravi.id, kd.id])
+    await asAda.songs.patch({ id, artistIds: [] })
+    expect((await asAda.songs.get({ id })).artist).toBeNull()
+
+    // Deleting an artist drops their credit.
+    await asAda.songs.patch({ id, artistIds: [kd.id] })
+    await asAda.artists.delete({ id: kd.id })
+    expect((await asAda.songs.get({ id })).artistIds).toEqual([])
   })
 })
 

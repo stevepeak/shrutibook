@@ -35,7 +35,6 @@ async function setup() {
 
 const song = {
   title: 'Govinda',
-  artist: null,
   key: 'G',
   capo: 0,
   meaning: null,

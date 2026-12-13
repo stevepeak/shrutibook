@@ -40,6 +40,7 @@ export {
   MAX_EVENT_ARTISTS,
   MAX_EVENT_SONGS,
 } from './events'
+export { MAX_SONG_ARTISTS } from './song-artists'
 export { songFields, songPatchFields } from './songs'
 export {
   isNotificationEnabled,

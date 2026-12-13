@@ -29,7 +29,6 @@ async function setup() {
   })
   const { id: songId } = await asAda.songs.create({
     title: 'Om Namah Shivaya',
-    artist: null,
     key: 'G',
     capo: 0,
     meaning: null,
@@ -219,7 +218,6 @@ describe('publicEvents', () => {
 
     const { id: otherId } = await asAda.songs.create({
       title: 'Not on the list',
-      artist: null,
       key: null,
       capo: null,
       meaning: null,

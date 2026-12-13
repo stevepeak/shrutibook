@@ -6,6 +6,7 @@ import { addSuggestedTodos } from './event-todos'
 import { optionalText, optionalUrl, patchShape } from './fields'
 import { lyricSheetSchema } from './songs'
 import { bandProcedure, router } from './trpc'
+import { songArtistNames } from './song-artists'
 
 /**
  * Songs per event. Keeps `setSongs` inside D1's 100 bound parameters per
@@ -165,7 +166,7 @@ export const eventsRouter = router({
       .select({
         id: schema.song.id,
         title: schema.song.title,
-        artist: schema.song.artist,
+        artist: songArtistNames,
         key: schema.song.key,
         bpm: schema.song.bpm,
         beatsPerBar: schema.song.beatsPerBar,

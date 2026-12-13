@@ -195,6 +195,21 @@ describe('app MCP', () => {
       pianoVoicings: { G: [55, 59, 62] },
     })
 
+    // Credited by name: a known artist (any case) is linked, a new one added.
+    const flora = (await call('create_artist', { name: 'Flora' })) as {
+      id: string
+    }
+    await call('update_song', { id, artists: ['flora', 'Krishna Das'] })
+    const credited = (await call('get_song', { id })) as {
+      artist: string
+      artistIds: string[]
+    }
+    expect(credited.artist).toBe('Flora, Krishna Das')
+    expect(credited.artistIds[0]).toBe(flora.id)
+    expect(await call('list_artists')).toHaveLength(2)
+    await call('update_song', { id, artists: [] })
+    expect(await call('get_song', { id })).toMatchObject({ artist: null })
+
     await call('delete_song', { id })
     expect(await call('list_songs')).toEqual([])
   })

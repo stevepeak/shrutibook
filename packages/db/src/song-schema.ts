@@ -89,7 +89,7 @@ export const song = sqliteTable(
       .notNull()
       .references(() => band.id, { onDelete: 'cascade' }),
     title: text('title').notNull(),
-    artist: text('artist'),
+    // Who it's by: `song_artist`.
     /** The key the song is played in, e.g. `G` or `Am`. */
     key: text('key'),
     /** The capo fret; 0 when the user chose none, `null` when never picked
@@ -548,6 +548,24 @@ export const artist = sqliteTable(
     createdAt: integer('created_at', { mode: 'timestamp_ms' }).notNull(),
   },
   (t) => [index('artist_band_name_idx').on(t.bandId, t.name)],
+)
+
+/** Who a song is by, in credit order; also an artist's songs. */
+export const songArtist = sqliteTable(
+  'song_artist',
+  {
+    songId: text('song_id')
+      .notNull()
+      .references(() => song.id, { onDelete: 'cascade' }),
+    artistId: text('artist_id')
+      .notNull()
+      .references(() => artist.id, { onDelete: 'cascade' }),
+    position: integer('position').notNull(),
+  },
+  (t) => [
+    primaryKey({ columns: [t.songId, t.artistId] }),
+    index('song_artist_artist_idx').on(t.artistId),
+  ],
 )
 
 /** The artists playing an event, in billing order; also their past events. */

@@ -13,8 +13,8 @@ type ArtistInfo = {
   readonly photoUrl: string | null
 }
 
-type EventArtistsProps = {
-  /** Chosen, in billing order. */
+type ArtistPickerProps = {
+  /** Chosen, in order (billing order for an event, credits for a song). */
   readonly artistIds: readonly string[]
   /** Every artist that can be chosen, and those already chosen. */
   readonly library: readonly ArtistInfo[]
@@ -22,17 +22,22 @@ type EventArtistsProps = {
   readonly isLibraryEmpty: boolean | null
   readonly onAdd: (args: { artistId: string; name: string }) => void
   readonly onRemove: (args: { artistId: string; name: string }) => void
+  /** With no artists yet, follows "Add artists", e.g. "to book them for
+   * this event." */
+  readonly emptyHint: string
 }
 
-/** Who's playing the event, like tags: the chosen artists are one button that
- * opens a searchable list to check artists on or off. */
-export function EventArtists({
+/** Who's playing an event, or who a song is by, like tags: the chosen
+ * artists are one button that opens a searchable list to check them on or
+ * off. */
+export function ArtistPicker({
   artistIds,
   library,
   isLibraryEmpty,
   onAdd,
   onRemove,
-}: EventArtistsProps): ReactElement {
+  emptyHint,
+}: ArtistPickerProps): ReactElement {
   const ref = useRef<HTMLElement>(null)
   const [isOpen, setIsOpen] = useState(false)
   const [search, setSearch] = useState('')
@@ -66,7 +71,7 @@ export function EventArtists({
         <Link href="/artists" className="text-primary hover:underline">
           Add artists
         </Link>{' '}
-        to book them for this event.
+        {emptyHint}
       </section>
     )
   }

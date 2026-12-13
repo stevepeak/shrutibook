@@ -9,8 +9,8 @@ import { PublicEventPreview } from '@/components/public-event/public-event-previ
 import { EmptyState } from '@/components/states'
 import { trpc } from '@/lib/trpc'
 
+import { ArtistPicker } from './artist-picker'
 import { EventActionsMenu } from './event-actions-menu'
-import { EventArtists } from './event-artists'
 import { EventCover } from './event-cover'
 import { EventDescription } from './event-description'
 import { EventLinks } from './event-links'
@@ -342,7 +342,7 @@ export function EventEditor({
           </div>
         </header>
 
-        <EventArtists
+        <ArtistPicker
           artistIds={doc.artistIds}
           library={artistLibrary}
           isLibraryEmpty={isArtistLibraryEmpty}
@@ -358,6 +358,7 @@ export function EventEditor({
               { label: `Removed ${name}` },
             )
           }}
+          emptyHint="to book them for this event."
         />
 
         <EventDescription

@@ -17,6 +17,7 @@ import { assetCropsSchema, readAssetImages } from './events'
 import { fanFields } from './fans'
 import { lyricSheetSchema, pianoVoicingsSchema } from './songs'
 import { publicProcedure, router } from './trpc'
+import { songArtistNames } from './song-artists'
 
 /** Most guests one RSVP can bring, counting themselves; `rsvp-form.tsx`
  * mirrors it. */
@@ -113,7 +114,7 @@ export const publicEventsRouter = router({
             .select({
               id: schema.song.id,
               title: schema.song.title,
-              artist: schema.song.artist,
+              artist: songArtistNames,
             })
             .from(schema.eventSong)
             .innerJoin(schema.song, eq(schema.eventSong.songId, schema.song.id))
@@ -188,7 +189,7 @@ export const publicEventsRouter = router({
         .select({
           id: schema.song.id,
           title: schema.song.title,
-          artist: schema.song.artist,
+          artist: songArtistNames,
           key: schema.song.key,
           capo: schema.song.capo,
           bpm: schema.song.bpm,

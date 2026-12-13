@@ -1,8 +1,14 @@
-import { and, asc, eq, max, schema, sql } from '@app/db'
+import { and, asc, eq, getTableColumns, max, schema, sql } from '@app/db'
 import { TRPCError } from '@trpc/server'
 import { z } from 'zod'
 
 import { optionalText, optionalUrl, patchShape } from './fields'
+import {
+  MAX_SONG_ARTISTS,
+  readSongArtistIds,
+  setSongArtists,
+  songArtistNames,
+} from './song-artists'
 import { saveTags, tagName } from './tags'
 import { bandProcedure, router } from './trpc'
 
@@ -62,7 +68,8 @@ export const pianoVoicingsSchema = z
 
 export const songFields = z.object({
   title: z.string().trim().min(1).max(200),
-  artist: optionalText(200),
+  /** Who it's by: ids from `artists.list`, in credit order. */
+  artistIds: z.array(z.string()).max(MAX_SONG_ARTISTS).default([]),
   key: optionalText(10),
   /** 0 is "no capo" chosen; `null` is never picked, so one is suggested. */
   capo: z.number().int().min(0).max(11).nullable().default(null),
@@ -106,7 +113,7 @@ export const songsRouter = router({
         .select({
           id: schema.song.id,
           title: schema.song.title,
-          artist: schema.song.artist,
+          artist: songArtistNames,
           key: schema.song.key,
           type: schema.song.type,
           isPublic: schema.song.isPublic,
@@ -148,9 +155,10 @@ export const songsRouter = router({
     }))
   }),
 
+  /** A song in full; `artist` is its artists' names, for display. */
   get: bandProcedure.input(songIdInput).query(async ({ ctx, input }) => {
     const [song] = await ctx.db
-      .select()
+      .select({ ...getTableColumns(schema.song), artist: songArtistNames })
       .from(schema.song)
       .where(
         and(eq(schema.song.id, input.id), eq(schema.song.bandId, ctx.band.id)),
@@ -160,6 +168,7 @@ export const songsRouter = router({
     // JSON columns are only asserted by Drizzle; check what came back.
     return {
       ...song,
+      artistIds: await readSongArtistIds({ db: ctx.db, songId: song.id }),
       tags: z.array(z.string()).parse(song.tags),
       lyrics: lyricSheetSchema.nullable().parse(song.lyrics),
       pianoVoicings: pianoVoicingsSchema.parse(song.pianoVoicings),
@@ -167,14 +176,21 @@ export const songsRouter = router({
   }),
 
   create: bandProcedure.input(songFields).mutation(async ({ ctx, input }) => {
+    const { artistIds, ...fields } = input
     const id = crypto.randomUUID()
     const now = new Date()
     await ctx.db.insert(schema.song).values({
-      ...input,
+      ...fields,
       id,
       bandId: ctx.band.id,
       createdAt: now,
       updatedAt: now,
+    })
+    await setSongArtists({
+      db: ctx.db,
+      songId: id,
+      bandId: ctx.band.id,
+      artistIds,
     })
     await saveTags({ db: ctx.db, bandId: ctx.band.id, names: input.tags })
     return { id }
@@ -183,13 +199,19 @@ export const songsRouter = router({
   update: bandProcedure
     .input(songFields.extend({ id: z.string() }))
     .mutation(async ({ ctx, input }) => {
-      const { id, ...fields } = input
+      const { id, artistIds, ...fields } = input
       const updated = await ctx.db
         .update(schema.song)
         .set({ ...fields, updatedAt: new Date() })
         .where(and(eq(schema.song.id, id), eq(schema.song.bandId, ctx.band.id)))
         .returning({ id: schema.song.id })
       if (updated.length === 0) throw new TRPCError({ code: 'NOT_FOUND' })
+      await setSongArtists({
+        db: ctx.db,
+        songId: id,
+        bandId: ctx.band.id,
+        artistIds,
+      })
       await saveTags({ db: ctx.db, bandId: ctx.band.id, names: fields.tags })
       return { id }
     }),
@@ -198,13 +220,21 @@ export const songsRouter = router({
   patch: bandProcedure
     .input(songPatchFields.extend({ id: z.string() }))
     .mutation(async ({ ctx, input }) => {
-      const { id, ...fields } = input
+      const { id, artistIds, ...fields } = input
       const updated = await ctx.db
         .update(schema.song)
         .set({ ...fields, updatedAt: new Date() })
         .where(and(eq(schema.song.id, id), eq(schema.song.bandId, ctx.band.id)))
         .returning({ id: schema.song.id })
       if (updated.length === 0) throw new TRPCError({ code: 'NOT_FOUND' })
+      if (artistIds) {
+        await setSongArtists({
+          db: ctx.db,
+          songId: id,
+          bandId: ctx.band.id,
+          artistIds,
+        })
+      }
       if (fields.tags) {
         await saveTags({ db: ctx.db, bandId: ctx.band.id, names: fields.tags })
       }
