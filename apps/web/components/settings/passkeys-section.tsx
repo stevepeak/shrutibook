@@ -58,6 +58,8 @@ export function PasskeysSection() {
   const [isSaving, setIsSaving] = useState(false)
   const [deletingId, setDeletingId] = useState<string | null>(null)
   const [error, setError] = useState<string | null>(null)
+  // Adding a passkey needs a recent sign-in (Better Auth's `freshAge`).
+  const [needsReauth, setNeedsReauth] = useState(false)
 
   const refreshPasskeys = useCallback(async () => {
     const { data, error: listError } =
@@ -87,6 +89,7 @@ export function PasskeysSection() {
 
   const openAddForm = () => {
     setError(null)
+    setNeedsReauth(false)
     setPasskeyName(inferDeviceName())
     setAdding(true)
   }
@@ -94,11 +97,14 @@ export function PasskeysSection() {
   const handleAddPasskey = async (e: FormEvent) => {
     e.preventDefault()
     setError(null)
+    setNeedsReauth(false)
     setIsSaving(true)
     const { error } = await authClient.passkey.addPasskey({
       name: passkeyName.trim() || inferDeviceName(),
     })
-    if (error) {
+    if (error && 'code' in error && error.code === 'SESSION_NOT_FRESH') {
+      setNeedsReauth(true)
+    } else if (error) {
       setError(error.message || 'Failed to add passkey')
     } else {
       setAdding(false)
@@ -106,6 +112,13 @@ export function PasskeysSection() {
       await refreshPasskeys()
     }
     setIsSaving(false)
+  }
+
+  const handleReauth = async () => {
+    await authClient.signOut()
+    window.location.assign(
+      `/login?redirectTo=${encodeURIComponent('/settings/security')}`,
+    )
   }
 
   const handleDeletePasskey = async (id: string) => {
@@ -234,6 +247,21 @@ export function PasskeysSection() {
         </ul>
       )}
 
+      {needsReauth && (
+        <div className="mt-3 flex flex-col gap-2 rounded-md bg-amber-50 p-3 text-sm text-amber-900 sm:flex-row sm:items-center sm:justify-between">
+          <p>
+            For your security, adding a passkey needs a recent sign-in. Sign in
+            again, then add it.
+          </p>
+          <button
+            type="button"
+            onClick={handleReauth}
+            className={primaryButtonClass}
+          >
+            Sign in again
+          </button>
+        </div>
+      )}
       <FieldMessage error={error} />
     </SectionCard>
   )
