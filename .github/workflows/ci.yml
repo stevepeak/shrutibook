@@ -168,10 +168,11 @@ jobs:
     needs: [deploy-migrations]
     if: github.event_name == 'push' && github.ref == 'refs/heads/main' && vars.DEPLOY == 'true'
     runs-on: ubuntu-latest
-    # Shared with deploy-web: only one production deploy job runs at a time,
-    # and a newer push's waiting job replaces an older waiting one.
+    # Runs alongside deploy-web once migrations are applied. One group per
+    # Worker: deploys of the same Worker never overlap, and a newer push's
+    # waiting job replaces an older waiting one.
     concurrency:
-      group: deploy-production
+      group: deploy-production-workflows
       cancel-in-progress: false
     env:
       CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
@@ -186,11 +187,11 @@ jobs:
 
   deploy-web:
     name: Deploy web
-    needs: [deploy-workers]
+    needs: [deploy-migrations]
     if: github.event_name == 'push' && github.ref == 'refs/heads/main' && vars.DEPLOY == 'true'
     runs-on: ubuntu-latest
     concurrency:
-      group: deploy-production
+      group: deploy-production-web
       cancel-in-progress: false
     env:
       CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
