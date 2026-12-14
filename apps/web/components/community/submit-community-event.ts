@@ -1,49 +1,22 @@
 import { z } from 'zod'
 
-const responseSchema = z.object({ error: z.string().optional() })
+import type { EventFieldValues } from './read-event-fields'
 
-/** A form field's text, or null when it's empty. */
-function text(form: FormData, name: string): string | null {
-  const value = form.get(name)
-  return typeof value === 'string' && value.trim() ? value.trim() : null
-}
+const responseSchema = z.object({ error: z.string().optional() })
 
 /**
  * Posts the "submit an event" form to `/api/community-events` as one
- * multipart request: the fields as JSON, the flyer, and each social image
+ * multipart request: the details as JSON, the flyer, and each social image
  * with whether it's AI-generated.
  */
 export async function submitCommunityEvent(args: {
-  form: FormData
-  town: string
-  cost: string
-  recurrence: string | null
+  event: EventFieldValues
   flyer: File | null
   images: { file: File; isAiGenerated: boolean }[]
   captchaToken: string | null
 }): Promise<{ ok: true } | { error: string }> {
-  const { form } = args
   const body = new FormData()
-  body.append(
-    'event',
-    JSON.stringify({
-      town: args.town,
-      name: text(form, 'name'),
-      host: text(form, 'host'),
-      date: text(form, 'date'),
-      recurrence: args.recurrence,
-      recurrenceUntil: args.recurrence ? text(form, 'recurrenceUntil') : null,
-      startTime: text(form, 'startTime'),
-      endTime: text(form, 'endTime'),
-      venue: text(form, 'venue'),
-      description: text(form, 'description'),
-      cost: args.cost,
-      costDetails: args.cost === 'free' ? null : text(form, 'costDetails'),
-      registrationUrl: text(form, 'registrationUrl'),
-      contactEmail: text(form, 'contactEmail'),
-      contactPhone: text(form, 'contactPhone'),
-    }),
-  )
+  body.append('event', JSON.stringify(args.event))
   if (args.captchaToken) body.append('turnstileToken', args.captchaToken)
   if (args.flyer) body.append('flyer', args.flyer)
   for (const image of args.images) {

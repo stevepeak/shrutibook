@@ -1,31 +1,21 @@
 'use client'
 
-import { type Recurrence, recurrenceLabel } from '@app/utils'
 import { ImagePlus, Loader2, X } from 'lucide-react'
 import Link from 'next/link'
 import { type FormEvent, type ReactElement, useRef, useState } from 'react'
 
-import { siteInputClass } from '@/components/band-site/styles'
 import { Turnstile, type TurnstileHandle } from '@/app/components/turnstile'
 
 import { Choice } from './choice'
+import { EventFields } from './event-fields'
 import { Field, fieldHintClass, fieldLabelClass } from './field'
-import { COMING_SOON_TOWNS } from './format'
+import { readEventFields } from './read-event-fields'
 import { submitCommunityEvent } from './submit-community-event'
 
 /** Mirrors `MAX_COMMUNITY_EVENT_IMAGES` in `@app/api`. */
 const MAX_IMAGES = 6
-/** Before a date is picked; after, the options name its weekday. */
-const REPEAT_LABELS: Record<Recurrence, string> = {
-  weekly: 'Every week',
-  biweekly: 'Every other week',
-  monthly: 'Monthly',
-}
 const IMAGE_TYPES = 'image/png,image/jpeg,image/webp,image/gif'
 
-type Town = 'mancos' | 'dolores'
-type Cost = 'free' | 'donation' | 'paid'
-type Repeat = 'once' | Recurrence
 type SocialImage = {
   readonly file: File
   readonly previewUrl: string
@@ -42,10 +32,6 @@ type SubmitEventFormProps = {
 export function SubmitEventForm({
   turnstileSiteKey,
 }: SubmitEventFormProps): ReactElement {
-  const [town, setTown] = useState<Town | null>(null)
-  const [cost, setCost] = useState<Cost | null>(null)
-  const [date, setDate] = useState('')
-  const [repeat, setRepeat] = useState<Repeat>('once')
   const [flyer, setFlyer] = useState<File | null>(null)
   const [images, setImages] = useState<SocialImage[]>([])
   const [captchaToken, setCaptchaToken] = useState<string | null>(null)
@@ -83,14 +69,12 @@ export function SubmitEventForm({
 
   async function handleSubmit(e: FormEvent<HTMLFormElement>): Promise<void> {
     e.preventDefault()
-    if (!town || !cost || isMissingAiAnswer) return
+    const event = readEventFields(new FormData(e.currentTarget))
+    if (!event || isMissingAiAnswer) return
     setError(null)
     setIsSending(true)
     const result = await submitCommunityEvent({
-      form: new FormData(e.currentTarget),
-      town,
-      cost,
-      recurrence: repeat === 'once' ? null : repeat,
+      event,
       flyer,
       images: images.map((image) => ({
         file: image.file,
@@ -131,146 +115,7 @@ export function SubmitEventForm({
       onSubmit={(e) => void handleSubmit(e)}
       className="flex flex-col gap-6"
     >
-      <Field label="Where is it?">
-        <Choice
-          name="town"
-          value={town}
-          onChange={setTown}
-          options={[
-            { value: 'mancos', label: 'Mancos' },
-            { value: 'dolores', label: 'Dolores' },
-          ]}
-          comingSoon={COMING_SOON_TOWNS}
-        />
-      </Field>
-
-      <Field label="Event name">
-        <input
-          name="name"
-          required
-          maxLength={200}
-          className={siteInputClass}
-        />
-      </Field>
-
-      <Field label="Who is hosting?">
-        <input
-          name="host"
-          required
-          maxLength={200}
-          className={siteInputClass}
-        />
-      </Field>
-
-      <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
-        <Field label="Date">
-          <input
-            name="date"
-            type="date"
-            required
-            value={date}
-            onChange={(e) => setDate(e.target.value)}
-            className={siteInputClass}
-          />
-        </Field>
-        <Field label="Starts">
-          <input
-            name="startTime"
-            type="time"
-            required
-            className={siteInputClass}
-          />
-        </Field>
-        <Field label="Ends (optional)">
-          <input name="endTime" type="time" className={siteInputClass} />
-        </Field>
-      </div>
-
-      <div className="flex flex-col gap-2">
-        <Field label="Repeats">
-          <Choice
-            name="repeat"
-            value={repeat}
-            onChange={setRepeat}
-            options={[
-              { value: 'once', label: 'Doesn’t repeat' },
-              ...(['weekly', 'biweekly', 'monthly'] as const).map(
-                (recurrence) => ({
-                  value: recurrence,
-                  label: date
-                    ? recurrenceLabel({ date, recurrence })
-                    : REPEAT_LABELS[recurrence],
-                }),
-              ),
-            ]}
-          />
-        </Field>
-        {repeat !== 'once' ? (
-          <Field
-            label="Last date (optional)"
-            hint="Leave empty if it keeps going."
-          >
-            <input
-              name="recurrenceUntil"
-              type="date"
-              min={date || undefined}
-              className={siteInputClass}
-            />
-          </Field>
-        ) : null}
-      </div>
-
-      <Field label="Venue or address (optional)">
-        <input name="venue" maxLength={200} className={siteInputClass} />
-      </Field>
-
-      <Field label="Description">
-        <textarea
-          name="description"
-          required
-          maxLength={5000}
-          rows={5}
-          className={siteInputClass}
-        />
-      </Field>
-
-      <div className="flex flex-col gap-2">
-        <Field label="Cost">
-          <Choice
-            name="cost"
-            value={cost}
-            onChange={setCost}
-            options={[
-              { value: 'free', label: 'Free' },
-              { value: 'donation', label: 'Donation' },
-              { value: 'paid', label: '$' },
-            ]}
-          />
-        </Field>
-        {cost === 'paid' || cost === 'donation' ? (
-          <input
-            name="costDetails"
-            required={cost === 'paid'}
-            maxLength={200}
-            placeholder={
-              cost === 'paid'
-                ? 'e.g. $15, or $10–20 sliding scale'
-                : 'Suggested donation (optional)'
-            }
-            aria-label="Cost details"
-            className={siteInputClass}
-          />
-        ) : null}
-      </div>
-
-      <Field label="Registration link (optional)">
-        <input
-          name="registrationUrl"
-          type="url"
-          placeholder="https://"
-          className={siteInputClass}
-        />
-      </Field>
+      <EventFields />
 
       <Field label="Flyer (optional)" hint="An image, up to 10 MB.">
         <input
@@ -353,34 +198,6 @@ export function SubmitEventForm({
           </label>
         ) : null}
       </section>
-
-      <div className="flex flex-col gap-2">
-        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-          <Field label="Your email">
-            <input
-              name="contactEmail"
-              type="email"
-              required
-              maxLength={320}
-              autoComplete="email"
-              className={siteInputClass}
-            />
-          </Field>
-          <Field label="Your phone">
-            <input
-              name="contactPhone"
-              type="tel"
-              required
-              maxLength={50}
-              autoComplete="tel"
-              className={siteInputClass}
-            />
-          </Field>
-        </div>
-        <p className={fieldHintClass}>
-          So we can reach you about this event — never shown publicly.
-        </p>
-      </div>
 
       {turnstileSiteKey ? (
         <Turnstile

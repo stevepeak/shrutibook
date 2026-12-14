@@ -27,6 +27,7 @@ export function Choice<T extends string>({
           <input
             type="radio"
             name={name}
+            value={option.value}
             required
             className="sr-only"
             checked={value === option.value}

@@ -5,7 +5,9 @@ import {
 } from '@app/api'
 import { z } from 'zod'
 
+import { notifyAdminsOfCommunityEvent } from '@/lib/community-event-email'
 import { communityEventFiles } from '@/lib/community-event-files'
+import { cfWaitUntil } from '@/lib/cf-env'
 import { getDb } from '@/lib/db'
 import { verifyTurnstile } from '@/lib/turnstile-verify'
 
@@ -31,7 +33,7 @@ function fileProblem(file: File): string | null {
  * The public "submit an event" form (`/community/submit`). Multipart:
  * `event` (JSON of `communityEventFields`), `turnstileToken`, an optional
  * `flyer`, and `images` with a parallel `imageAi` ("true"/"false") each.
- * Stored pending an admin's review.
+ * Stored pending an admin's review; the admins are emailed about it.
  * TODO: rate limit per IP, beyond Turnstile.
  */
 export async function POST(req: Request): Promise<Response> {
@@ -77,14 +79,23 @@ export async function POST(req: Request): Promise<Response> {
     flyer ? communityEventFiles.put(folder, flyer) : null,
     Promise.all(images.map((file) => communityEventFiles.put(folder, file))),
   ])
+  const storedImages = imageUrls.map(({ url }, i) => ({
+    url,
+    isAiGenerated: aiFlags.data[i] === 'true',
+  }))
   await createCommunityEvent({
     db: getDb(),
     fields: fields.data,
     flyerUrl: flyerUrl?.url ?? null,
-    images: imageUrls.map(({ url }, i) => ({
-      url,
-      isAiGenerated: aiFlags.data[i] === 'true',
-    })),
+    images: storedImages,
   })
+  // After the response: the submitter needn't wait on the admins' email.
+  cfWaitUntil(
+    notifyAdminsOfCommunityEvent({
+      event: fields.data,
+      hasFlyer: Boolean(flyer),
+      images: storedImages,
+    }),
+  )
   return Response.json({ ok: true })
 }

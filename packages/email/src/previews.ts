@@ -1,5 +1,6 @@
 import {
   renderBandInviteEmail,
+  renderCommunityEventSubmittedEmail,
   renderPasskeyAddedEmail,
   type RenderedEmail,
   renderPasswordResetEmail,
@@ -7,6 +8,7 @@ import {
   renderWelcomeEmail,
 } from './render'
 import BandInviteEmail from './templates/band-invite'
+import CommunityEventSubmittedEmail from './templates/community-event-submitted'
 import PasskeyAddedEmail from './templates/passkey-added'
 import PasswordResetEmail from './templates/password-reset'
 import VerifyEmail from './templates/verify-email'
@@ -57,8 +59,44 @@ const reset = PasswordResetEmail.PreviewProps
 const passkey = PasskeyAddedEmail.PreviewProps
 const verify = VerifyEmail.PreviewProps
 const invite = BandInviteEmail.PreviewProps
+const communityEvent = CommunityEventSubmittedEmail.PreviewProps
 
 export const EMAIL_PREVIEWS: EmailPreview[] = [
+  {
+    id: 'community-event-submitted',
+    name: 'Community event submitted',
+    description:
+      'Tells the admins a public community event is waiting for review.',
+    sentWhen: 'Someone submits an event from /community/submit.',
+    variants: [
+      {
+        id: 'repeating',
+        label: 'Repeating, with images',
+        description: 'A weekly event with a flyer and social images.',
+        render: (appUrl) =>
+          renderCommunityEventSubmittedEmail({
+            ...communityEvent,
+            reviewUrl: `${appUrl}/admin/community-events`,
+          }),
+      },
+      {
+        id: 'minimal',
+        label: 'One-off, nothing attached',
+        description: 'No venue, flyer, images or registration link.',
+        render: (appUrl) =>
+          renderCommunityEventSubmittedEmail({
+            ...communityEvent,
+            when: 'Saturday, January 9, 2027 · 10am',
+            venue: null,
+            cost: 'Free',
+            hasFlyer: false,
+            imageCount: 0,
+            aiImageCount: 0,
+            reviewUrl: `${appUrl}/admin/community-events`,
+          }),
+      },
+    ],
+  },
   {
     id: 'welcome',
     name: 'Welcome',

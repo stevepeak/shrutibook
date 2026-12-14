@@ -12,13 +12,18 @@ import { cfVar } from './cf-env'
  */
 export function canUseWorkflows(email: string | null | undefined): boolean {
   if (!email) return false
-  const allowlist = cfVar('WF_ADMIN_EMAILS')
-  if (!allowlist) {
+  if (!cfVar('WF_ADMIN_EMAILS')) {
     // eslint-disable-next-line no-process-env
     return process.env.NODE_ENV === 'development'
   }
-  return allowlist
+  return adminEmails().includes(email.toLowerCase())
+}
+
+/** The `WF_ADMIN_EMAILS` allowlist, lowercased — e.g. who to tell about
+ * things waiting on an admin. Empty when it's unset. */
+export function adminEmails(): string[] {
+  return (cfVar('WF_ADMIN_EMAILS') ?? '')
     .split(',')
     .map((e) => e.trim().toLowerCase())
-    .includes(email.toLowerCase())
+    .filter(Boolean)
 }

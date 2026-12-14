@@ -14,6 +14,7 @@ export {
 } from './previews'
 export {
   renderBandInviteEmail,
+  renderCommunityEventSubmittedEmail,
   type RenderedEmail,
   renderPasskeyAddedEmail,
   renderPasswordResetEmail,

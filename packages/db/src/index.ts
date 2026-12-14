@@ -10,6 +10,10 @@ export { schema }
 export type { AuditEventDetail, AuditEventType } from './audit-schema'
 export type { BrandAssetKind } from './brand-schema'
 export type {
+  CommunityEventCost,
+  CommunityTown,
+} from './community-event-schema'
+export type {
   AssetCrop,
   AssetCrops,
   Chord,

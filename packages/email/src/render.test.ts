@@ -5,10 +5,12 @@ import {
   renderPasskeyAddedEmail,
   renderPasswordResetEmail,
   renderBandInviteEmail,
+  renderCommunityEventSubmittedEmail,
   renderVerifyEmail,
   renderWelcomeEmail,
 } from './render'
 import BandInviteEmail from './templates/band-invite'
+import CommunityEventSubmittedEmail from './templates/community-event-submitted'
 import PasskeyAddedEmail from './templates/passkey-added'
 import PasswordResetEmail from './templates/password-reset'
 import VerifyEmail from './templates/verify-email'
@@ -144,5 +146,28 @@ describe('renderBandInviteEmail', () => {
     expect(mail.html).toContain(inviteUrl)
     expect(mail.text).toContain(inviteUrl)
     expect(mail.text).toContain('2 days')
+  })
+})
+
+describe('renderCommunityEventSubmittedEmail', () => {
+  test('sums up the event and links to the review queue', async () => {
+    const mail = await renderCommunityEventSubmittedEmail(
+      CommunityEventSubmittedEmail.PreviewProps,
+    )
+    expect(mail.subject).toBe('New event to review: Community kirtan (Mancos)')
+    expect(mail.text).toContain('Every Thursday from December 17, 2026')
+    expect(mail.text).toContain('2 images (1 AI-generated)')
+    expect(mail.text).toContain('(970) 555-0100')
+    expect(mail.html).toContain(
+      'href="https://app.example.com/admin/community-events"',
+    )
+  })
+
+  test('keeps line breaks in the name out of the subject', async () => {
+    const mail = await renderCommunityEventSubmittedEmail({
+      ...CommunityEventSubmittedEmail.PreviewProps,
+      name: 'Barn\r\nBcc: x@evil.test',
+    })
+    expect(mail.subject).not.toMatch(/[\r\n]/)
   })
 })

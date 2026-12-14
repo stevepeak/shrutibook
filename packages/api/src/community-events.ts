@@ -238,4 +238,50 @@ export const communityEventsRouter = router({
       if (!updated) throw new TRPCError({ code: 'NOT_FOUND' })
       return { ok: true }
     }),
+
+  /** Rewrites a submission's details; its status and files stay as they are. */
+  update: adminProcedure
+    .input(z.object({ id: z.string(), event: communityEventFields }))
+    .mutation(async ({ ctx, input }) => {
+      const [updated] = await ctx.db
+        .update(schema.communityEvent)
+        .set(input.event)
+        .where(eq(schema.communityEvent.id, input.id))
+        .returning({ id: schema.communityEvent.id })
+      if (!updated) throw new TRPCError({ code: 'NOT_FOUND' })
+      return { ok: true }
+    }),
+
+  /** Corrects whether a social image is AI-generated. */
+  setImageAi: adminProcedure
+    .input(z.object({ url: z.string(), isAiGenerated: z.boolean() }))
+    .mutation(async ({ ctx, input }) => {
+      await ctx.db
+        .update(schema.communityEventImage)
+        .set({ isAiGenerated: input.isAiGenerated })
+        .where(eq(schema.communityEventImage.url, input.url))
+      return { ok: true }
+    }),
+
+  /** Drops a social image from its event. */
+  // TODO: delete the R2 object too (packages/api has no bucket binding).
+  removeImage: adminProcedure
+    .input(z.object({ url: z.string() }))
+    .mutation(async ({ ctx, input }) => {
+      await ctx.db
+        .delete(schema.communityEventImage)
+        .where(eq(schema.communityEventImage.url, input.url))
+      return { ok: true }
+    }),
+
+  /** Drops an event's flyer. */
+  removeFlyer: adminProcedure
+    .input(z.object({ id: z.string() }))
+    .mutation(async ({ ctx, input }) => {
+      await ctx.db
+        .update(schema.communityEvent)
+        .set({ flyerUrl: null })
+        .where(eq(schema.communityEvent.id, input.id))
+      return { ok: true }
+    }),
 })

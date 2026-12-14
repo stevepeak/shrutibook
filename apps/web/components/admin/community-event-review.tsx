@@ -2,11 +2,10 @@
 
 import { type ReactElement, useState } from 'react'
 
-import { CommunityEventCard } from '@/components/community/community-event-card'
 import { EmptyState, LoadingState } from '@/components/states'
 import { trpc } from '@/lib/trpc'
 
-import { CommunityEventReviewActions } from './community-event-review-actions'
+import { CommunityEventReviewItem } from './community-event-review-item'
 
 type Status = 'pending' | 'approved' | 'rejected'
 
@@ -42,9 +41,7 @@ export function CommunityEventReview(): ReactElement {
         <ul className="flex flex-col gap-4">
           {events.data.map((event) => (
             <li key={event.id}>
-              <CommunityEventCard event={event}>
-                <CommunityEventReviewActions event={event} />
-              </CommunityEventCard>
+              <CommunityEventReviewItem event={event} />
             </li>
           ))}
         </ul>

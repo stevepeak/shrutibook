@@ -5,6 +5,10 @@ import BandInviteEmail, {
   type BandInviteEmailProps,
   bandInviteSubject,
 } from './templates/band-invite'
+import CommunityEventSubmittedEmail, {
+  communityEventSubmittedSubject,
+  type CommunityEventSubmittedEmailProps,
+} from './templates/community-event-submitted'
 import PasskeyAddedEmail, {
   type PasskeyAddedEmailProps,
   passkeyAddedSubject,
@@ -85,4 +89,16 @@ export async function renderBandInviteEmail(
 ): Promise<RenderedEmail> {
   const html = await render(createElement(BandInviteEmail, props))
   return { subject: bandInviteSubject(props), html, text: asPlainText(html) }
+}
+
+/** Tells an admin a community event is waiting for review. */
+export async function renderCommunityEventSubmittedEmail(
+  props: CommunityEventSubmittedEmailProps,
+): Promise<RenderedEmail> {
+  const html = await render(createElement(CommunityEventSubmittedEmail, props))
+  return {
+    subject: communityEventSubmittedSubject(props),
+    html,
+    text: asPlainText(html),
+  }
 }

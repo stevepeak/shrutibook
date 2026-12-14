@@ -106,11 +106,47 @@ describe('community events', () => {
     ).toThrow('It can’t end before it starts')
   })
 
+  test('an admin can edit a submission, its images and flyer', async () => {
+    const db = freshDb()
+    const asAdmin = createCaller({ db, user: admin, workflows })
+    const { id } = await createCommunityEvent({
+      db,
+      fields: submission(),
+      flyerUrl: '/api/community-event-files/x/flyer',
+      images: [{ url: '/api/community-event-files/x/a', isAiGenerated: false }],
+    })
+    await asAdmin.communityEvents.setStatus({ id, status: 'approved' })
+    await asAdmin.communityEvents.update({
+      id,
+      event: submission({ name: 'Barn dance (fixed)', town: 'dolores' }),
+    })
+    await asAdmin.communityEvents.setImageAi({
+      url: '/api/community-event-files/x/a',
+      isAiGenerated: true,
+    })
+    await asAdmin.communityEvents.removeFlyer({ id })
+
+    const [event] = await asAdmin.communityEvents.list({ status: 'approved' })
+    expect(event?.name).toBe('Barn dance (fixed)')
+    expect(event?.town).toBe('dolores')
+    expect(event?.flyerUrl).toBeNull()
+    expect(event?.images[0]?.isAiGenerated).toBe(true)
+
+    await asAdmin.communityEvents.removeImage({
+      url: '/api/community-event-files/x/a',
+    })
+    const [after] = await asAdmin.communityEvents.list({ status: 'approved' })
+    expect(after?.images).toEqual([])
+  })
+
   test('only admins review', async () => {
     const db = freshDb()
     const asMember = createCaller({ db, user: member, workflows })
     await expect(
       asMember.communityEvents.list({ status: 'pending' }),
+    ).rejects.toThrow('FORBIDDEN')
+    await expect(
+      asMember.communityEvents.update({ id: 'x', event: submission() }),
     ).rejects.toThrow('FORBIDDEN')
   })
 
