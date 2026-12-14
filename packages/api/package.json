@@ -16,6 +16,7 @@
     "test": "bun test"
   },
   "dependencies": {
+    "@app/utils": "workspace:*",
     "@app/workflows-client": "workspace:*",
     "@trpc/server": "catalog:",
     "zod": "catalog:",

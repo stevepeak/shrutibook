@@ -17,6 +17,7 @@ export async function submitCommunityEvent(args: {
   form: FormData
   town: string
   cost: string
+  recurrence: string | null
   flyer: File | null
   images: { file: File; isAiGenerated: boolean }[]
   captchaToken: string | null
@@ -30,6 +31,8 @@ export async function submitCommunityEvent(args: {
       name: text(form, 'name'),
       host: text(form, 'host'),
       date: text(form, 'date'),
+      recurrence: args.recurrence,
+      recurrenceUntil: args.recurrence ? text(form, 'recurrenceUntil') : null,
       startTime: text(form, 'startTime'),
       endTime: text(form, 'endTime'),
       venue: text(form, 'venue'),

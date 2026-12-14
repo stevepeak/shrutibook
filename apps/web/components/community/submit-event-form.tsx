@@ -1,5 +1,6 @@
 'use client'
 
+import { type Recurrence, recurrenceLabel } from '@app/utils'
 import { ImagePlus, Loader2, X } from 'lucide-react'
 import Link from 'next/link'
 import { type FormEvent, type ReactElement, useRef, useState } from 'react'
@@ -9,14 +10,22 @@ import { Turnstile, type TurnstileHandle } from '@/app/components/turnstile'
 
 import { Choice } from './choice'
 import { Field, fieldHintClass, fieldLabelClass } from './field'
+import { COMING_SOON_TOWNS } from './format'
 import { submitCommunityEvent } from './submit-community-event'
 
 /** Mirrors `MAX_COMMUNITY_EVENT_IMAGES` in `@app/api`. */
 const MAX_IMAGES = 6
+/** Before a date is picked; after, the options name its weekday. */
+const REPEAT_LABELS: Record<Recurrence, string> = {
+  weekly: 'Every week',
+  biweekly: 'Every other week',
+  monthly: 'Monthly',
+}
 const IMAGE_TYPES = 'image/png,image/jpeg,image/webp,image/gif'
 
 type Town = 'mancos' | 'dolores'
 type Cost = 'free' | 'donation' | 'paid'
+type Repeat = 'once' | Recurrence
 type SocialImage = {
   readonly file: File
   readonly previewUrl: string
@@ -35,6 +44,8 @@ export function SubmitEventForm({
 }: SubmitEventFormProps): ReactElement {
   const [town, setTown] = useState<Town | null>(null)
   const [cost, setCost] = useState<Cost | null>(null)
+  const [date, setDate] = useState('')
+  const [repeat, setRepeat] = useState<Repeat>('once')
   const [flyer, setFlyer] = useState<File | null>(null)
   const [images, setImages] = useState<SocialImage[]>([])
   const [captchaToken, setCaptchaToken] = useState<string | null>(null)
@@ -79,6 +90,7 @@ export function SubmitEventForm({
       form: new FormData(e.currentTarget),
       town,
       cost,
+      recurrence: repeat === 'once' ? null : repeat,
       flyer,
       images: images.map((image) => ({
         file: image.file,
@@ -128,6 +140,7 @@ export function SubmitEventForm({
             { value: 'mancos', label: 'Mancos' },
             { value: 'dolores', label: 'Dolores' },
           ]}
+          comingSoon={COMING_SOON_TOWNS}
         />
       </Field>
 
@@ -151,7 +164,14 @@ export function SubmitEventForm({
 
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
         <Field label="Date">
-          <input name="date" type="date" required className={siteInputClass} />
+          <input
+            name="date"
+            type="date"
+            required
+            value={date}
+            onChange={(e) => setDate(e.target.value)}
+            className={siteInputClass}
+          />
         </Field>
         <Field label="Starts">
           <input
@@ -164,6 +184,40 @@ export function SubmitEventForm({
         <Field label="Ends (optional)">
           <input name="endTime" type="time" className={siteInputClass} />
         </Field>
+      </div>
+
+      <div className="flex flex-col gap-2">
+        <Field label="Repeats">
+          <Choice
+            name="repeat"
+            value={repeat}
+            onChange={setRepeat}
+            options={[
+              { value: 'once', label: 'Doesn’t repeat' },
+              ...(['weekly', 'biweekly', 'monthly'] as const).map(
+                (recurrence) => ({
+                  value: recurrence,
+                  label: date
+                    ? recurrenceLabel({ date, recurrence })
+                    : REPEAT_LABELS[recurrence],
+                }),
+              ),
+            ]}
+          />
+        </Field>
+        {repeat !== 'once' ? (
+          <Field
+            label="Last date (optional)"
+            hint="Leave empty if it keeps going."
+          >
+            <input
+              name="recurrenceUntil"
+              type="date"
+              min={date || undefined}
+              className={siteInputClass}
+            />
+          </Field>
+        ) : null}
       </div>
 
       <Field label="Venue or address (optional)">

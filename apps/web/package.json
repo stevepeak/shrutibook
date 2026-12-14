@@ -24,6 +24,7 @@
     "stripe:sync": "bun --env-file=../../.env scripts/stripe-sync-plans.ts"
   },
   "dependencies": {
+    "@app/utils": "workspace:*",
     "@app/api": "workspace:*",
     "@app/db": "workspace:*",
     "@app/email": "workspace:*",

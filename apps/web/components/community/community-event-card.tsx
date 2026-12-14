@@ -1,4 +1,12 @@
-import { Clock, Download, ExternalLink, MapPin, Ticket } from 'lucide-react'
+import { type Recurrence, recurrenceLabel } from '@app/utils'
+import {
+  Clock,
+  Download,
+  ExternalLink,
+  MapPin,
+  Repeat,
+  Ticket,
+} from 'lucide-react'
 import type { ReactElement, ReactNode } from 'react'
 
 import { formatLongEventDate } from '@/lib/songbook/format-date'
@@ -10,7 +18,12 @@ type CommunityEventCardProps = {
     readonly town: 'mancos' | 'dolores'
     readonly name: string
     readonly host: string
+    /** The first day, for a repeating event. */
     readonly date: string
+    readonly recurrence: Recurrence | null
+    readonly recurrenceUntil: string | null
+    /** When it next happens, if known (the public calendar knows). */
+    readonly nextDate?: string
     readonly startTime: string
     readonly endTime: string | null
     readonly venue: string | null
@@ -37,7 +50,13 @@ export function CommunityEventCard({
     <article className="flex flex-col gap-4 rounded-lg border border-border bg-card p-4 sm:p-5">
       <header className="flex flex-col gap-1">
         <span className="text-xs font-semibold tracking-wide text-primary uppercase">
-          {TOWN_LABELS[event.town]} · {formatLongEventDate(event.date)}
+          {TOWN_LABELS[event.town]} ·{' '}
+          {event.recurrence
+            ? recurrenceLabel({
+                date: event.date,
+                recurrence: event.recurrence,
+              })
+            : formatLongEventDate(event.date)}
         </span>
         <h3 className="text-lg font-semibold">{event.name}</h3>
         <span className="text-sm text-muted-foreground">
@@ -46,6 +65,17 @@ export function CommunityEventCard({
       </header>
 
       <ul className="flex flex-wrap gap-x-4 gap-y-1 text-sm text-muted-foreground">
+        {event.recurrence ? (
+          <li className="inline-flex items-center gap-1">
+            <Repeat className="h-3.5 w-3.5" aria-hidden="true" />
+            {event.nextDate
+              ? `Next: ${formatLongEventDate(event.nextDate)}`
+              : `Starts ${formatLongEventDate(event.date)}`}
+            {event.recurrenceUntil
+              ? ` · until ${formatLongEventDate(event.recurrenceUntil)}`
+              : null}
+          </li>
+        ) : null}
         <li className="inline-flex items-center gap-1">
           <Clock className="h-3.5 w-3.5" aria-hidden="true" />
           {formatTimeRange(event)}

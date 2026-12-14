@@ -4,7 +4,7 @@ import Link from 'next/link'
 
 import { CalendarLinks } from '@/components/community/calendar-links'
 import { CommunityEventCard } from '@/components/community/community-event-card'
-import { TOWN_LABELS } from '@/components/community/format'
+import { COMING_SOON_TOWNS, TOWN_LABELS } from '@/components/community/format'
 import { resourceUrl } from '@/lib/mcp-resources'
 import { visitorCaller } from '@/lib/public-event'
 
@@ -52,7 +52,7 @@ export default async function CommunityCalendarPage({
         </Link>
       </header>
 
-      <nav className="flex gap-2" aria-label="Filter by town">
+      <nav className="flex flex-wrap gap-2" aria-label="Filter by town">
         {FILTERS.map((filter) => (
           <Link
             key={filter.label}
@@ -62,6 +62,15 @@ export default async function CommunityCalendarPage({
           >
             {filter.label}
           </Link>
+        ))}
+        {COMING_SOON_TOWNS.map((label) => (
+          <span
+            key={label}
+            aria-disabled="true"
+            className="cursor-not-allowed rounded-full border border-dashed border-border px-3 py-1 text-sm text-muted-foreground"
+          >
+            {label} <span className="text-xs">· coming soon</span>
+          </span>
         ))}
       </nav>
 

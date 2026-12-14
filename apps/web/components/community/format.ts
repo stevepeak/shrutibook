@@ -30,3 +30,6 @@ export function formatCost(args: {
 }
 
 export const TOWN_LABELS = { mancos: 'Mancos', dolores: 'Dolores' } as const
+
+/** Towns shown as "coming soon" — not open for events yet. */
+export const COMING_SOON_TOWNS = ['Durango', 'Cortez'] as const

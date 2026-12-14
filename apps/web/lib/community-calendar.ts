@@ -1,3 +1,5 @@
+import { type Recurrence, weekdayIndex, weekOfMonth } from '@app/utils'
+
 /**
  * The community calendar as an iCalendar (RFC 5545) feed, for subscribing
  * from Google, Apple or Outlook calendars. Pure, so it's testable.
@@ -9,6 +11,8 @@ type CalendarEvent = {
   name: string
   host: string
   date: string
+  recurrence: Recurrence | null
+  recurrenceUntil: string | null
   startTime: string
   endTime: string | null
   venue: string | null
@@ -83,6 +87,33 @@ function utcStamp(now: Date): string {
   return `${now.toISOString().replaceAll(/[-:]/g, '').slice(0, 15)}Z`
 }
 
+const BYDAY = ['SU', 'MO', 'TU', 'WE', 'TH', 'FR', 'SA'] as const
+
+/**
+ * The RRULE for a repeating event, e.g. `FREQ=WEEKLY;BYDAY=TH`. UNTIL must be
+ * UTC when DTSTART has a TZID: the end of the last day in Mountain Time is
+ * at most 06:59:59Z the next day.
+ */
+function rrule(event: CalendarEvent): string | null {
+  if (!event.recurrence) return null
+  const day = BYDAY[weekdayIndex(event.date)] ?? 'SU'
+  const parts =
+    event.recurrence === 'monthly'
+      ? ['FREQ=MONTHLY', `BYDAY=${weekOfMonth(event.date)}${day}`]
+      : [
+          'FREQ=WEEKLY',
+          ...(event.recurrence === 'biweekly' ? ['INTERVAL=2'] : []),
+          `BYDAY=${day}`,
+        ]
+  if (event.recurrenceUntil) {
+    const next = new Date(`${event.recurrenceUntil}T00:00:00Z`)
+    next.setUTCDate(next.getUTCDate() + 1)
+    const untilDay = next.toISOString().slice(0, 10).replaceAll('-', '')
+    parts.push(`UNTIL=${untilDay}T065959Z`)
+  }
+  return `RRULE:${parts.join(';')}`
+}
+
 function costLine(event: CalendarEvent): string {
   if (event.cost === 'free') return 'Free'
   if (event.cost === 'donation') {
@@ -108,6 +139,7 @@ function eventLines(args: {
     .filter((line) => line !== null)
     .join('\n')
   const town = `${TOWN_NAMES[event.town]}, CO`
+  const repeat = rrule(event)
   return [
     'BEGIN:VEVENT',
     `UID:${event.id}@${args.uidDomain}`,
@@ -117,6 +149,7 @@ function eventLines(args: {
     event.endTime && event.endTime > event.startTime
       ? `DTEND;TZID=${TZID}:${localDateTime(event.date, event.endTime)}`
       : 'DURATION:PT2H',
+    ...(repeat ? [repeat] : []),
     `SUMMARY:${escapeText(event.name)}`,
     `LOCATION:${escapeText(event.venue ? `${event.venue}, ${town}` : town)}`,
     `DESCRIPTION:${escapeText(description)}`,

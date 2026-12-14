@@ -1,4 +1,17 @@
-import { and, asc, type DB, desc, eq, gte, inArray, schema } from '@app/db'
+import {
+  and,
+  asc,
+  type DB,
+  desc,
+  eq,
+  gte,
+  inArray,
+  isNotNull,
+  isNull,
+  or,
+  schema,
+} from '@app/db'
+import { nextOccurrence, RECURRENCES } from '@app/utils'
 import { TRPCError } from '@trpc/server'
 import { z } from 'zod'
 
@@ -25,6 +38,8 @@ export const communityEventFields = z
     name: z.string().trim().min(1).max(200),
     host: z.string().trim().min(1).max(200),
     date: z.iso.date(),
+    recurrence: z.enum(RECURRENCES).nullable().default(null),
+    recurrenceUntil: z.iso.date().nullable().default(null),
     startTime: time,
     endTime: time.nullable().default(null),
     venue: optionalText(200).default(null),
@@ -41,6 +56,13 @@ export const communityEventFields = z
         message: 'Add your phone number',
       }),
   })
+  .refine(
+    (event) => !event.recurrenceUntil || event.recurrenceUntil >= event.date,
+    { message: 'It can’t end before it starts', path: ['recurrenceUntil'] },
+  )
+  .transform((event) =>
+    event.recurrence ? event : { ...event, recurrenceUntil: null },
+  )
   .refine((event) => event.cost !== 'paid' || event.costDetails, {
     message: 'Say what it costs',
     path: ['costDetails'],
@@ -86,6 +108,8 @@ const publicColumns = {
   name: schema.communityEvent.name,
   host: schema.communityEvent.host,
   date: schema.communityEvent.date,
+  recurrence: schema.communityEvent.recurrence,
+  recurrenceUntil: schema.communityEvent.recurrenceUntil,
   startTime: schema.communityEvent.startTime,
   endTime: schema.communityEvent.endTime,
   venue: schema.communityEvent.venue,
@@ -127,26 +151,53 @@ async function withImages<T extends { id: string }>(
  * and the admin's review queue.
  */
 export const communityEventsRouter = router({
-  /** Approved events from today on, soonest first. Never the contact email. */
+  /**
+   * Approved events still to come, by when they next happen — a repeating
+   * event once, with its `nextDate`. Never the contact details.
+   */
   upcoming: publicProcedure
     .input(
       z.object({ town: z.enum(schema.COMMUNITY_TOWNS).nullable() }).optional(),
     )
     .query(async ({ ctx, input }) => {
       const town = input?.town ?? null
-      const events = await ctx.db
+      const from = today()
+      const rows = await ctx.db
         .select(publicColumns)
         .from(schema.communityEvent)
         .where(
           and(
             eq(schema.communityEvent.status, 'approved'),
-            gte(schema.communityEvent.date, today()),
+            or(
+              gte(schema.communityEvent.date, from),
+              and(
+                isNotNull(schema.communityEvent.recurrence),
+                or(
+                  isNull(schema.communityEvent.recurrenceUntil),
+                  gte(schema.communityEvent.recurrenceUntil, from),
+                ),
+              ),
+            ),
             town ? eq(schema.communityEvent.town, town) : undefined,
           ),
         )
-        .orderBy(
-          asc(schema.communityEvent.date),
-          asc(schema.communityEvent.startTime),
+      const events = rows
+        .map((event) => ({
+          ...event,
+          nextDate: nextOccurrence({
+            date: event.date,
+            recurrence: event.recurrence,
+            until: event.recurrenceUntil,
+            from,
+          }),
+        }))
+        .filter((event): event is typeof event & { nextDate: string } =>
+          Boolean(event.nextDate),
+        )
+        .sort(
+          (a, b) =>
+            a.nextDate.localeCompare(b.nextDate) ||
+            a.startTime.localeCompare(b.startTime),
         )
       return await withImages(ctx.db, events)
     }),

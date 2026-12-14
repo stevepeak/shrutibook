@@ -71,6 +71,41 @@ describe('community events', () => {
     expect(await asAdmin.communityEvents.upcoming()).toEqual([])
   })
 
+  test('a repeating event shows once, by when it next happens', async () => {
+    const db = freshDb()
+    const asAdmin = createCaller({ db, user: admin, workflows })
+    const weekly = await createCommunityEvent({
+      db,
+      // A Thursday long ago, repeating every week with no end.
+      fields: submission({ date: '2001-01-04', recurrence: 'weekly' }),
+      flyerUrl: null,
+      images: [],
+    })
+    const ended = await createCommunityEvent({
+      db,
+      fields: submission({
+        date: '2001-01-04',
+        recurrence: 'weekly',
+        recurrenceUntil: '2001-02-01',
+      }),
+      flyerUrl: null,
+      images: [],
+    })
+    for (const { id } of [weekly, ended]) {
+      await asAdmin.communityEvents.setStatus({ id, status: 'approved' })
+    }
+    const events = await asAdmin.communityEvents.upcoming()
+    expect(events.map((event) => event.id)).toEqual([weekly.id])
+    const [event] = events
+    expect(event && new Date(`${event.nextDate}T00:00:00Z`).getUTCDay()).toBe(4)
+  })
+
+  test('a repeat can’t end before it starts', () => {
+    expect(() =>
+      submission({ recurrence: 'weekly', recurrenceUntil: '2099-05-01' }),
+    ).toThrow('It can’t end before it starts')
+  })
+
   test('only admins review', async () => {
     const db = freshDb()
     const asMember = createCaller({ db, user: member, workflows })

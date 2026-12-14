@@ -24,6 +24,7 @@
         "@app/api": "workspace:*",
         "@app/db": "workspace:*",
         "@app/email": "workspace:*",
+        "@app/utils": "workspace:*",
         "@app/wf-host": "workspace:*",
         "@app/workflows-client": "workspace:*",
         "@better-auth/api-key": "^1.7.30",
@@ -184,6 +185,7 @@
       "version": "0.0.0",
       "dependencies": {
         "@app/db": "workspace:*",
+        "@app/utils": "workspace:*",
         "@app/workflows-client": "workspace:*",
         "@trpc/server": "catalog:",
         "zod": "catalog:",
@@ -215,6 +217,7 @@
       "name": "@app/db",
       "version": "0.0.1",
       "dependencies": {
+        "@app/utils": "workspace:*",
         "drizzle-orm": "catalog:",
         "zod": "catalog:",
       },

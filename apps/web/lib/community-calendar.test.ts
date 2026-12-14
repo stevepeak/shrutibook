@@ -1,3 +1,4 @@
+import type { Recurrence } from '@app/utils'
 import { describe, expect, test } from 'bun:test'
 
 import { buildCommunityCalendar } from './community-calendar'
@@ -8,6 +9,8 @@ const event = {
   name: 'Barn dance, with fiddles',
   host: 'Mancos Grange',
   date: '2027-06-01',
+  recurrence: null as Recurrence | null,
+  recurrenceUntil: null as string | null,
   startTime: '19:00',
   endTime: null,
   venue: 'The Grange Hall',
@@ -48,6 +51,29 @@ describe('buildCommunityCalendar', () => {
       pageUrl: 'https://shrutibook.com/community',
     })
     expect(withEnd).toContain('DTEND;TZID=America/Denver:20270601T213000')
+  })
+
+  test('a repeating event carries its rule', () => {
+    function rule(overrides: Partial<typeof event>): string | undefined {
+      return buildCommunityCalendar({
+        events: [{ ...event, ...overrides }],
+        name: 'x',
+        pageUrl: 'https://shrutibook.com/community',
+      })
+        .split('BEGIN:VEVENT')[1]
+        ?.split('\r\n')
+        .find((line) => line.startsWith('RRULE:'))
+    }
+    // 2027-06-01 is the 1st Tuesday of June.
+    expect(rule({})).toBeUndefined()
+    expect(rule({ recurrence: 'weekly' })).toBe('RRULE:FREQ=WEEKLY;BYDAY=TU')
+    expect(rule({ recurrence: 'biweekly' })).toBe(
+      'RRULE:FREQ=WEEKLY;INTERVAL=2;BYDAY=TU',
+    )
+    expect(rule({ recurrence: 'monthly' })).toBe('RRULE:FREQ=MONTHLY;BYDAY=1TU')
+    expect(rule({ recurrence: 'weekly', recurrenceUntil: '2027-08-31' })).toBe(
+      'RRULE:FREQ=WEEKLY;BYDAY=TU;UNTIL=20270901T065959Z',
+    )
   })
 
   test('long lines fold at 75 octets', () => {

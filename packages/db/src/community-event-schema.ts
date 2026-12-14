@@ -1,3 +1,4 @@
+import { RECURRENCES } from '@app/utils'
 import { index, integer, sqliteTable, text } from 'drizzle-orm/sqlite-core'
 
 // Community calendar: events anyone can submit from the public
@@ -28,8 +29,12 @@ export const communityEvent = sqliteTable(
     name: text('name').notNull(),
     /** Who's hosting, e.g. a person or organisation. */
     host: text('host').notNull(),
-    /** Calendar day as `YYYY-MM-DD`. */
+    /** Calendar day as `YYYY-MM-DD`: the first one, for a repeating event. */
     date: text('date').notNull(),
+    /** How it repeats from `date` (e.g. every Thursday); `null` for once. */
+    recurrence: text('recurrence', { enum: RECURRENCES }),
+    /** The last day it may repeat on, `YYYY-MM-DD`; `null` for no end. */
+    recurrenceUntil: text('recurrence_until'),
     /** `HH:MM`, 24-hour, local time. */
     startTime: text('start_time').notNull(),
     endTime: text('end_time'),
