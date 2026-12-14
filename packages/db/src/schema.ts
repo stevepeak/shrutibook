@@ -18,3 +18,5 @@ export * from './song-schema'
 // then run `bun run --cwd packages/db db:generate`.
 // Brand kit: the band's fonts, logos, design elements and colours for flyers
 export * from './brand-schema'
+// Community calendar: public event submissions for Mancos and Dolores
+export * from './community-event-schema'

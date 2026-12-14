@@ -1,5 +1,6 @@
 import {
   CalendarDays,
+  CalendarPlus,
   House,
   type LucideIcon,
   Mail,
@@ -29,5 +30,10 @@ export const NAV_ITEMS: NavItem[] = [
 
 export const ADMIN_NAV_ITEMS: NavItem[] = [
   { href: '/emails', label: 'Emails', icon: Mail },
+  {
+    href: '/admin/community-events',
+    label: 'Community events',
+    icon: CalendarPlus,
+  },
   { href: '/workflows', label: '007 Workflows', icon: Workflow },
 ]

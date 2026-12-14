@@ -2,6 +2,7 @@ import type { SessionUser } from '@app/api'
 import { type DB, eq, schema } from '@app/db'
 
 import { getAuth } from './auth'
+import { canUseWorkflows } from './wf-access'
 
 /** Where a personal API key goes (the api-key plugin's default header). */
 const API_KEY_HEADER = 'x-api-key'
@@ -25,6 +26,7 @@ export async function readSessionUser(
     email: session.user.email,
     name: session.user.name ?? null,
     activeBandId: session.session.activeOrganizationId ?? null,
+    isAdmin: canUseWorkflows(session.user.email),
   }
 }
 

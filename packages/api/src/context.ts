@@ -9,6 +9,9 @@ export interface SessionUser {
   /** The session's active band (`session.activeOrganizationId`). Absent for
    * API keys and MCP tokens, which work in the user's first band. */
   activeBandId?: string | null
+  /** May use admin pages (the web app's `canUseWorkflows` allowlist). Only
+   * set for browser sessions; absent reads as not an admin. */
+  isAdmin?: boolean
 }
 
 /**

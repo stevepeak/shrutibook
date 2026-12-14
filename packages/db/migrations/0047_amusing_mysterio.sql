@@ -1,0 +1,1 @@
+ALTER TABLE `community_event` ADD `contact_phone` text;

@@ -3,6 +3,7 @@ import { brandRouter } from './brand'
 import { listBands, pickBand } from './band'
 import { chatRouter } from './chat'
 import { chordsRouter } from './chords'
+import { communityEventsRouter } from './community-events'
 import { eventTodosRouter } from './event-todos'
 import { eventsRouter } from './events'
 import { fansRouter } from './fans'
@@ -33,6 +34,11 @@ export {
   sampleLabelSchema,
 } from './samples'
 export { artistFields, artistPatchFields } from './artists'
+export {
+  communityEventFields,
+  createCommunityEvent,
+  MAX_COMMUNITY_EVENT_IMAGES,
+} from './community-events'
 export { fanFields, fanPatchFields } from './fans'
 export {
   eventFields,
@@ -71,6 +77,7 @@ export const appRouter = router({
   events: eventsRouter,
   eventTodos: eventTodosRouter,
   publicEvents: publicEventsRouter,
+  communityEvents: communityEventsRouter,
   artists: artistsRouter,
   fans: fansRouter,
   brand: brandRouter,

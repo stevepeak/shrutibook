@@ -5,6 +5,8 @@ import { cfVar } from './cf-env'
 export const PUBLIC_PAGES = [
   '/',
   '/pricing',
+  '/community',
+  '/community/submit',
   '/login',
   PRIVACY_HREF,
   TERMS_HREF,

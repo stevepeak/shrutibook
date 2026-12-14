@@ -45,6 +45,18 @@ const UNWRAPPED_API_ROUTES: {
       'checks getSession inline and 401s without one; acts only on the caller’s own connection',
   },
   {
+    route: '/api/community-events',
+    methods: ['POST'],
+    reason:
+      'the public "submit an event" form; Turnstile-checked, stored pending an admin review before anything shows',
+  },
+  {
+    route: '/api/community-event-files/[folder]/[id]',
+    methods: ['GET'],
+    reason:
+      "public once its community event is approved; before that only for admins (readSessionUser's isAdmin)",
+  },
+  {
     route: '/api/avatar',
     methods: ['POST', 'DELETE'],
     reason: 'checks getSession inline and 401s without one',

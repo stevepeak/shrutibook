@@ -41,4 +41,10 @@ export const bandProcedure = protectedProcedure.use(async ({ ctx, next }) => {
   return await next({ ctx: { ...ctx, band } })
 })
 
+/** A procedure for the app's admins only (`ctx.user.isAdmin`). */
+export const adminProcedure = protectedProcedure.use(({ ctx, next }) => {
+  if (!ctx.user.isAdmin) throw new TRPCError({ code: 'FORBIDDEN' })
+  return next({ ctx })
+})
+
 export const createCallerFactory = t.createCallerFactory
