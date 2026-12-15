@@ -1,15 +1,14 @@
-import { headers } from 'next/headers'
 import type { ReactNode } from 'react'
 
 import { SettingsNav } from '@/components/settings/settings-nav'
-import { getAuth } from '@/lib/auth'
+import { getRequestSession } from '@/lib/request-session'
 
 export default async function SettingsLayout({
   children,
 }: {
   children: ReactNode
 }) {
-  const session = await getAuth().api.getSession({ headers: await headers() })
+  const session = await getRequestSession()
   return (
     <div className="mx-auto flex w-full max-w-5xl flex-col gap-8 px-4 py-6 sm:px-6 md:px-8 md:py-10">
       <header>

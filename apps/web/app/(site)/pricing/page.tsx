@@ -1,11 +1,10 @@
 import type { Metadata } from 'next'
-import { headers } from 'next/headers'
 
 import { PricingTiers } from '@/components/billing/pricing-tiers'
-import { getAuth } from '@/lib/auth'
 import { isBillingEnabled } from '@/lib/billing/stripe'
 import { activeSubscription } from '@/lib/billing/subscription'
 import { getDb } from '@/lib/db'
+import { getRequestSession } from '@/lib/request-session'
 
 export const metadata: Metadata = {
   title: 'Pricing',
@@ -18,9 +17,7 @@ export const dynamic = 'force-dynamic'
 // TODO: pricing copy, and an FAQ below the cards if you need one.
 export default async function PricingPage() {
   const db = getDb()
-  const session = await getAuth(db).api.getSession({
-    headers: await headers(),
-  })
+  const session = await getRequestSession()
   const subscription = session
     ? await activeSubscription({ db, userId: session.user.id })
     : null

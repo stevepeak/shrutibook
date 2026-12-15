@@ -1,8 +1,7 @@
 import type { Metadata } from 'next'
-import { headers } from 'next/headers'
 import { redirect } from 'next/navigation'
 
-import { getAuth } from '@/lib/auth'
+import { getRequestSession } from '@/lib/request-session'
 
 import { InviteResponse } from './invite-response'
 
@@ -19,7 +18,7 @@ type PageProps = { params: Promise<{ invitationId: string }> }
 export default async function InvitePage({ params }: PageProps) {
   const { invitationId } = await params
   const path = `/invite/${invitationId}`
-  const session = await getAuth().api.getSession({ headers: await headers() })
+  const session = await getRequestSession()
   if (!session) redirect(`/login?redirectTo=${encodeURIComponent(path)}`)
 
   return (

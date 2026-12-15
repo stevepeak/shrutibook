@@ -1,14 +1,13 @@
 import { ArrowLeft } from 'lucide-react'
 import type { Metadata } from 'next'
-import { headers } from 'next/headers'
 import Link from 'next/link'
 import { notFound, redirect } from 'next/navigation'
 
 import { InvoiceDocument } from '@/components/billing/invoice-document'
-import { getAuth } from '@/lib/auth'
 import { getInvoice } from '@/lib/billing/invoices'
 import { stripeCustomerId } from '@/lib/billing/subscription'
 import { getDb } from '@/lib/db'
+import { getRequestSession } from '@/lib/request-session'
 
 export const metadata: Metadata = { title: 'Invoice' }
 
@@ -19,9 +18,7 @@ export default async function InvoicePage({
 }) {
   const { id } = await params
   const db = getDb()
-  const session = await getAuth(db).api.getSession({
-    headers: await headers(),
-  })
+  const session = await getRequestSession()
   if (!session) redirect(`/login?redirectTo=/settings/billing/invoices/${id}`)
 
   const customerId = await stripeCustomerId({ db, userId: session.user.id })

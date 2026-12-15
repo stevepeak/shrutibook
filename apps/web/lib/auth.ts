@@ -234,14 +234,30 @@ export function turnstileSiteKey(): string | null {
   return turnstileConfig()?.siteKey ?? null
 }
 
+type Auth = ReturnType<typeof createAuth>
+
+/** One Better Auth per DB handle — `getDb()` keeps one per D1 binding. */
+const authByDb = new WeakMap<DB, Auth>()
+
 /**
- * Builds a request-scoped Better Auth instance bound to the D1 database.
+ * The Better Auth instance bound to `db`, built once per handle.
  *
- * The Drizzle adapter needs a live DB, and D1 is only available per-request —
- * so auth is constructed per call rather than as a module-level singleton.
- * Pass an existing `db` to share the handle with the rest of the request.
+ * D1 is only reachable inside a request, so this can't be a module-level
+ * singleton — but building one per call is slow: each new instance looks up
+ * the MCP plugin's `oauth_resource` rows (two serial D1 queries) and sets up
+ * every plugin again. `getDb()` returns the same handle for the isolate's D1
+ * binding, so in practice this builds once per Worker instance.
  */
-export function getAuth(db: DB = getDb()) {
+export function getAuth(db: DB = getDb()): Auth {
+  let auth = authByDb.get(db)
+  if (!auth) {
+    auth = createAuth(db)
+    authByDb.set(db, auth)
+  }
+  return auth
+}
+
+function createAuth(db: DB) {
   const google = googleConfig()
   const turnstile = turnstileConfig()
   const billing = stripeConfig()
@@ -464,8 +480,10 @@ export function getAuth(db: DB = getDb()) {
             }),
           ]
         : []),
-      // `jwt()` signs the access tokens `mcp()` issues.
-      jwt(),
+      // `jwt()` signs the access tokens `mcp()` issues. Its `set-auth-jwt`
+      // header on get-session is off: nothing reads it, and it cost a `jwks`
+      // query on every session check.
+      jwt({ disableSettingJwtHeader: true }),
       // OAuth 2.1 authorization server for MCP clients. Left out (rather than
       // allowed to throw) when the resource URL is unusable — see
       // `isUsableResource`.

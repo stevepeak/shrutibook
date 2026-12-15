@@ -7,9 +7,9 @@ import type {
   PublicEvent,
   PublicSong,
 } from '@/components/public-event/public-event'
+import { getRequestSession } from '@/lib/request-session'
 
 import { BAND_SITE_HEADER, bandOrigin } from './band-host'
-import { getAuth } from './auth'
 import { getDb } from './db'
 import { resourceUrl } from './mcp-resources'
 import { getWorkflowsClient } from './workflows'
@@ -51,9 +51,7 @@ export async function visitorCaller(): Promise<
   ReturnType<typeof createCaller>
 > {
   const db = getDb()
-  const session = await getAuth(db).api.getSession({
-    headers: await headers(),
-  })
+  const session = await getRequestSession()
   const user = session?.user
     ? {
         id: session.user.id,

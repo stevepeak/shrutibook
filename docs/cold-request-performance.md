@@ -158,6 +158,32 @@ has `http://localhost:3000`.
   unrelated to this work (the submodule's lockfile, an unused `ShareNetwork`
   type, a drizzle config path).
 
+## Follow-up: serial D1 queries on app pages (2026-12-15)
+
+Public pages were fast after the changes above; signed-in pages were not.
+Production showed a warm tRPC call spending ~300 ms waiting on I/O (about 66 ms
+CPU), and opening a song taking ~340 ms to render before its client fetch even
+began. D1 is ~25 ms per query from SJC, so that was 10+ queries in a row.
+Counting them with `freshDb({ onQuery })` found:
+
+- **A new Better Auth per `getAuth()` call.** Each new instance looks up the
+  `mcp()` plugin's two `oauth_resource` rows. `getAuth` now keeps one instance
+  per DB handle, and `getDb()` keeps one handle per D1 binding, so it builds
+  once per Worker instance.
+- **A `jwks` read on every session check**, for `jwt()`'s `set-auth-jwt`
+  header, which nothing reads. Turned off (`disableSettingJwtHeader`).
+- **Several session reads per page render** (the `(app)` layout, the page,
+  `generateMetadata` through `visitorCaller`). Server Components now share
+  one through `getRequestSession()` (`lib/request-session.ts`, React `cache`).
+
+A session check with a fresh cookie cache now makes 0 queries (was 3), and 2
+when the 60 s cookie cache has expired (was 5).
+
+Also: `app/(app)/loading.tsx` shows at once on click and bounds prefetching to
+the shell; the songs table's links no longer prefetch, since one prefetch per
+row fired bursts of renders that started cold instances (about a quarter of
+requests arriving within 5 s of another were cold).
+
 ## The other projects (newco, 1121law)
 
 Both already build with webpack (since June 2026), set placement, and use

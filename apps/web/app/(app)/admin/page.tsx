@@ -1,9 +1,8 @@
 import type { Metadata } from 'next'
-import { headers } from 'next/headers'
 import { notFound, redirect } from 'next/navigation'
 
 import { AdminUsers } from '@/components/admin/admin-users'
-import { getAuth } from '@/lib/auth'
+import { getRequestSession } from '@/lib/request-session'
 import { canUseWorkflows } from '@/lib/wf-access'
 
 export const metadata: Metadata = { title: 'Admin' }
@@ -12,7 +11,7 @@ export const metadata: Metadata = { title: 'Admin' }
 export default async function AdminPage() {
   // The proxy only checks for a cookie; this is the real check. The admin
   // endpoints enforce the same allowlist on their own (`getAuth` hooks).
-  const session = await getAuth().api.getSession({ headers: await headers() })
+  const session = await getRequestSession()
   if (!session) redirect('/login?redirectTo=/admin')
   if (!canUseWorkflows(session.user.email)) notFound()
 

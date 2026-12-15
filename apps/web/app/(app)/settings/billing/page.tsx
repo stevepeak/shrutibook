@@ -1,13 +1,11 @@
 import { CircleCheck, CreditCard } from 'lucide-react'
 import type { Metadata } from 'next'
-import { headers } from 'next/headers'
 import { redirect } from 'next/navigation'
 
 import { InvoicesSection } from '@/components/billing/invoices-section'
 import { PlanSection } from '@/components/billing/plan-section'
 import { SectionCard } from '@/components/settings/section-card'
 import { EmptyState } from '@/components/states'
-import { getAuth } from '@/lib/auth'
 import { listInvoices } from '@/lib/billing/invoices'
 import { isBillingEnabled } from '@/lib/billing/stripe'
 import {
@@ -15,6 +13,7 @@ import {
   stripeCustomerId,
 } from '@/lib/billing/subscription'
 import { getDb } from '@/lib/db'
+import { getRequestSession } from '@/lib/request-session'
 
 export const metadata: Metadata = { title: 'Billing' }
 
@@ -24,9 +23,7 @@ export default async function BillingSettingsPage({
   searchParams: Promise<{ checkout?: string }>
 }) {
   const db = getDb()
-  const session = await getAuth(db).api.getSession({
-    headers: await headers(),
-  })
+  const session = await getRequestSession()
   if (!session) redirect('/login?redirectTo=/settings/billing')
 
   if (!isBillingEnabled()) {

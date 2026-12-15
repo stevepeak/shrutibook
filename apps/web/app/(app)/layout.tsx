@@ -1,13 +1,13 @@
 import type { Viewport } from 'next'
-import { cookies, headers } from 'next/headers'
+import { cookies } from 'next/headers'
 import { redirect } from 'next/navigation'
 import type { ReactNode } from 'react'
 
 import { AppShell } from '@/components/app-shell/app-shell'
 import { SIDEBAR_COLLAPSED_COOKIE } from '@/components/app-shell/nav'
-import { getAuth } from '@/lib/auth'
 import { userHasBand } from '@/lib/band-access'
 import { getDb } from '@/lib/db'
+import { getRequestSession } from '@/lib/request-session'
 import { canUseWorkflows } from '@/lib/wf-access'
 
 // The app is laid out to fit a phone's width, so pinching and the zoom-in on
@@ -29,7 +29,7 @@ export const dynamic = 'force-dynamic'
  */
 export default async function AppLayout({ children }: { children: ReactNode }) {
   const db = getDb()
-  const session = await getAuth(db).api.getSession({ headers: await headers() })
+  const session = await getRequestSession()
   // Everything in the app belongs to a band: make or join one first.
   if (session && !(await userHasBand({ db, userId: session.user.id }))) {
     redirect('/onboarding')

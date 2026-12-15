@@ -1,12 +1,11 @@
 import { EMAIL_PREVIEWS, findEmailPreviewVariant } from '@app/email'
 import type { Metadata } from 'next'
-import { headers } from 'next/headers'
 import Link from 'next/link'
 import { notFound, redirect } from 'next/navigation'
 
 import { EmailViewer } from '@/components/emails/email-viewer'
-import { getAuth } from '@/lib/auth'
 import { configuredAppUrl } from '@/lib/mcp-resources'
+import { getRequestSession } from '@/lib/request-session'
 import { canUseWorkflows } from '@/lib/wf-access'
 
 export const metadata: Metadata = { title: 'Emails' }
@@ -25,7 +24,7 @@ interface EmailsPageProps {
  */
 export default async function EmailsPage({ searchParams }: EmailsPageProps) {
   // The proxy only checks for a cookie; this is the real check.
-  const session = await getAuth().api.getSession({ headers: await headers() })
+  const session = await getRequestSession()
   if (!session) redirect('/login?redirectTo=/emails')
   if (!canUseWorkflows(session.user.email)) notFound()
 

@@ -1,9 +1,8 @@
 import type { Metadata } from 'next'
-import { headers } from 'next/headers'
 import { notFound, redirect } from 'next/navigation'
 
 import { CommunityEventReview } from '@/components/admin/community-event-review'
-import { getAuth } from '@/lib/auth'
+import { getRequestSession } from '@/lib/request-session'
 import { canUseWorkflows } from '@/lib/wf-access'
 
 export const metadata: Metadata = { title: 'Community events' }
@@ -11,7 +10,7 @@ export const metadata: Metadata = { title: 'Community events' }
 /** Review public submissions to the Mancos & Dolores calendar. */
 export default async function CommunityEventsAdminPage() {
   // The proxy only checks for a cookie; the tRPC procedures check again.
-  const session = await getAuth().api.getSession({ headers: await headers() })
+  const session = await getRequestSession()
   if (!session) redirect('/login?redirectTo=/admin/community-events')
   if (!canUseWorkflows(session.user.email)) notFound()
 

@@ -148,6 +148,10 @@ export function SongsTable() {
       <td className="px-4 py-3.5">
         <Link
           href={`/songs/${args.song.id}`}
+          // A row per song: prefetching each one fired a burst of server
+          // renders that landed on cold Worker instances. The (app)
+          // loading.tsx shows at once on click instead.
+          prefetch={false}
           onClick={(e) => {
             // While selecting, the row's click ticks it instead.
             if (selected.size > 0) e.preventDefault()
