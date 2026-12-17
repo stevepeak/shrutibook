@@ -53,7 +53,7 @@ workflows worker and the migrations.
 
 ### Connecting an MCP client
 
-`.mcp.json` registers the local **shrutibook** MCP (`/api/mcp`) and the **007**
+`.mcp.json` registers the local **shrutibook-localhost** MCP (`/api/mcp`) and the **007**
 MCP (`/api/wf/mcp/write`) on `http://localhost:3000`. The first call opens a
 browser to sign in and approve.
 
