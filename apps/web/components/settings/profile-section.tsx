@@ -1,6 +1,7 @@
 'use client'
 
 import { UserCircle } from 'lucide-react'
+import { useRouter } from 'next/navigation'
 import { type ChangeEvent, type FormEvent, useRef, useState } from 'react'
 
 import { authClient } from '@/lib/auth-client'
@@ -32,6 +33,8 @@ export function ProfileSection({
   const [isUploading, setIsUploading] = useState(false)
   const fileInputRef = useRef<HTMLInputElement>(null)
   const [msg, setMsg] = useState<{ error?: string; success?: string }>({})
+  // The sidebar shows the server-read user; re-read it after a change.
+  const router = useRouter()
 
   const handleFile = async (e: ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0]
@@ -52,6 +55,7 @@ export function ProfileSection({
       }
       setImage(upload.url)
       setMsg({ success: 'Photo updated' })
+      router.refresh()
     } finally {
       setIsUploading(false)
     }
@@ -71,6 +75,7 @@ export function ProfileSection({
     setIsUploading(false)
     setImage(null)
     setMsg({ success: 'Photo removed' })
+    router.refresh()
   }
 
   const trimmed = name.trim()
@@ -89,6 +94,7 @@ export function ProfileSection({
     }
     setSaved(trimmed)
     setMsg({ success: 'Name updated' })
+    router.refresh()
   }
 
   return (

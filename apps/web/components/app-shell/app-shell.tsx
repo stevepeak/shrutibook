@@ -17,7 +17,6 @@ import { ChatWidget } from '@/components/chat/chat-widget'
 import { CommandPalette, ShortcutHint } from '@/components/command-palette'
 import { SiteFooter } from '@/components/site-footer'
 import { ChordFinderDialog } from '@/components/songbook/chord-finder-dialog'
-import { authClient } from '@/lib/auth-client'
 import { PRODUCT_NAME } from '@/lib/brand'
 
 import { AccountMenu, type AccountUser } from './account-menu'
@@ -67,11 +66,16 @@ function NavLink({
 
 interface AppShellProps {
   children: ReactNode
-  /** The server-read session user, used until the client session resolves. */
-  initialUser: AccountUser | null
+  /** The signed-in user, as the server layout read the session — `null`
+   * signed out. Not re-read in the browser: that was one more request (often
+   * to a cold Worker) on every page load. Whatever changes the session
+   * (sign-out, profile edits, band switch) refreshes the page instead. */
+  user: AccountUser | null
+  /** The signed-in user's id, for the chat widget. */
+  userId: string | null
   /** Show the admin links (emails, 007 console) in the account menu. */
   isAdmin: boolean
-  /** An admin is signed in as `initialUser` — show the way back. */
+  /** An admin is signed in as `user` — show the way back. */
   isImpersonating: boolean
   /** The desktop sidebar's collapsed state, read from its cookie. */
   initialCollapsed: boolean
@@ -79,13 +83,13 @@ interface AppShellProps {
 
 export function AppShell({
   children,
-  initialUser,
+  user,
+  userId,
   isAdmin,
   isImpersonating,
   initialCollapsed,
 }: AppShellProps) {
   const pathname = usePathname()
-  const { data: session, isPending } = authClient.useSession()
   const [mobileOpen, setMobileOpen] = useState(false)
   // Desktop only — the mobile drawer always shows labels.
   const [collapsed, setCollapsed] = useState(initialCollapsed)
@@ -110,18 +114,8 @@ export function AppShell({
   const [paletteOpen, setPaletteOpen] = useState(false)
   const [isChordFinderOpen, setIsChordFinderOpen] = useState(false)
 
-  const user: AccountUser | null = session
-    ? {
-        name: session.user.name ?? null,
-        email: session.user.email,
-        image: session.user.image ?? null,
-      }
-    : isPending
-      ? initialUser
-      : null
-
   // Signed out: no sidebar, just the page.
-  if (!user) {
+  if (!user || !userId) {
     return (
       <>
         {children}
@@ -306,7 +300,7 @@ export function AppShell({
         </div>
       </div>
 
-      <ChatWidget />
+      <ChatWidget selfId={userId} />
 
       <CommandPalette
         open={paletteOpen}

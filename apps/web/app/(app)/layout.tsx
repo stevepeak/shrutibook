@@ -48,7 +48,8 @@ export default async function AppLayout({ children }: { children: ReactNode }) {
 
   return (
     <AppShell
-      initialUser={user}
+      user={user}
+      userId={session?.user.id ?? null}
       isAdmin={isAdmin}
       isImpersonating={Boolean(session?.session.impersonatedBy)}
       initialCollapsed={initialCollapsed}

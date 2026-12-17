@@ -5,20 +5,22 @@ import { MessageCircle, X } from 'lucide-react'
 import { usePathname } from 'next/navigation'
 import { useState } from 'react'
 
-import { authClient } from '@/lib/auth-client'
-
 import { ChatPanel } from './chat-panel'
+
+interface ChatWidgetProps {
+  /** The signed-in user's id. */
+  selfId: string
+}
 
 /**
  * Floating chat, bottom-right on every signed-in page. Connects to the room
  * only while open, so "viewing" in presence means the panel is open.
  */
-export function ChatWidget() {
-  const { data: session } = authClient.useSession()
+export function ChatWidget({ selfId }: ChatWidgetProps) {
   const pathname = usePathname()
   const [isOpen, setIsOpen] = useState(false)
   // The Chats pages are the full-size version of this.
-  if (!session || pathname.startsWith('/chats')) return null
+  if (pathname.startsWith('/chats')) return null
 
   return (
     <>
@@ -26,7 +28,7 @@ export function ChatWidget() {
         <div className="fixed bottom-24 right-4 z-50 h-[min(640px,calc(100dvh-8rem))] w-[min(420px,calc(100vw-2rem))] overflow-hidden rounded-2xl border border-border bg-background shadow-2xl sm:right-6">
           <ChatPanel
             roomId={DEFAULT_CHAT_ROOM}
-            selfId={session.user.id}
+            selfId={selfId}
             title="Lobby"
             onClose={() => setIsOpen(false)}
           />
